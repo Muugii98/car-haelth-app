@@ -46,3 +46,24 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Kotlin / Gradle
+**/.kotlin/
+**/.gradle/
+
+# Flutter (legacy) / FVM
+.flutter-plugins
+.packages
+.fvm/
+.flutter-plugins-dependencies
+
+# Secrets
+.env
+.env.*
+*.keystore
+*.jks
+*.p12
+key.properties
+
+# macOS
+.AppleDouble
