@@ -1,15 +1,11 @@
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/constants/car_catalog.dart';
-import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/models/car/car_catalog_model.dart';
 import 'package:car_health/core/models/car/car_model.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
 
 class AddCarController extends GetxController {
-  final NetworkUtil _http = Get.find();
-
   static const stepTitles = ['Үйлдвэрлэгч', 'Загвар', 'Үе', 'Он'];
 
   int tab = 0; // 0 = рамын дугаараар, 1 = жагсаалтаас
@@ -42,7 +38,8 @@ class AddCarController extends GetxController {
     update();
     catalogFailed = !await loadCarCatalog();
     catalogLoading = false;
-    update();
+    // Каталог ирэхээс өмнө бичсэн рамын дугаарыг дахин танина.
+    _onVin();
   }
 
   void _onVin() {
@@ -165,18 +162,7 @@ class AddCarController extends GetxController {
 
   void openCustom() => Get.toNamed('/add-car-custom');
 
-  Future<void> _save(Car c) async {
-    showLoading();
-    final res = await _http.postNotShowError('/api/car/save', c.toJson());
-    final ok = res is Map && res['status'] == true;
-    hideLoading();
-    if (!ok) {
-      await showResultDialog(success: false, title: 'Алдаа гарлаа');
-      return;
-    }
-    Get.until((r) => r.isFirst);
-    Get.find<MainController>().updateTabSelection(MainController.garageIndex);
-  }
+  Future<void> _save(Car c) => CarService.to.saveAndOpenGarage(c);
 
   @override
   void onClose() {

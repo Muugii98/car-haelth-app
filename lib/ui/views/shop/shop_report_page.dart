@@ -5,7 +5,8 @@ import 'package:car_health/core/controllers/shop/shop_dashboard_ctrl.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/chip_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -94,14 +95,17 @@ class ShopReportPage extends GetView<ShopDashboardController> {
               SizedBox(height: 14.h),
               AppCard(
                 padding: EdgeInsets.all(18.r),
-                child: top.isEmpty
+                child: top.isEmpty && controller.reportFailed
+                    ? LoadError(
+                        onRetry: controller.loadReport,
+                        message: 'Тайлан ачаалж чадсангүй',
+                      )
+                    : top.isEmpty
                     ? Padding(
                         padding: EdgeInsets.symmetric(vertical: 8.h),
                         child: Center(
                           child: Text(
-                            controller.reportFailed
-                                ? 'Тайлан ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                                : 'Энэ хугацаанд хүсэлт ирээгүй байна',
+                            'Энэ хугацаанд хүсэлт ирээгүй байна',
                             textAlign: TextAlign.center,
                             style: TextStyle(color: C.muted, fontSize: 13.sp),
                           ),

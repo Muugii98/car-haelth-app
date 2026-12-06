@@ -5,7 +5,8 @@ import 'package:car_health/core/controllers/garage/garage_ctrl.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/garage/car_card.dart';
 import 'package:car_health/ui/views/component/dashed_button.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -27,6 +28,8 @@ class GaragePage extends GetView<GarageController> {
         SizedBox(height: 20.h),
         if (controller.loading)
           const CarCardsSkeleton()
+        else if (controller.failed && controller.cars.isEmpty)
+          LoadError(onRetry: controller.retry)
         else if (controller.cars.isEmpty)
           Padding(
             padding: EdgeInsets.only(bottom: 18.h, top: 10.h),

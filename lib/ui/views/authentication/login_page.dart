@@ -1,8 +1,9 @@
+import 'package:car_health/core/utils/validators.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/authentication/login_ctrl.dart';
 import 'package:car_health/ui/views/component/auth_field.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -16,6 +17,7 @@ class LoginPage extends GetView<LoginController> {
       child: GetBuilder<LoginController>(
         builder: (_) => LayoutBuilder(
           builder: (context, box) => SingleChildScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
             padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 24.h),
             child: ConstrainedBox(
               constraints: BoxConstraints(minHeight: box.maxHeight - 48.h),
@@ -60,7 +62,7 @@ class LoginPage extends GetView<LoginController> {
           keyboardType: TextInputType.phone,
           maxLength: 8,
           digitsOnly: true,
-          validator: controller.validatePhone,
+          validator: validatePhone,
         ),
         SizedBox(height: 18.h),
         AuthField(
@@ -69,8 +71,14 @@ class LoginPage extends GetView<LoginController> {
           icon: Iconsax.lock_1,
           controller: controller.password,
           obscure: controller.hidePassword,
-          validator: controller.validatePassword,
+          validator: validatePassword,
+          autofillHints: const [AutofillHints.password],
+          textInputAction: TextInputAction.done,
+          onSubmitted: (_) => controller.submit(),
           suffix: IconButton(
+            tooltip: controller.hidePassword
+                ? 'Нууц үг харуулах'
+                : 'Нууц үг нуух',
             onPressed: controller.toggleEye,
             icon: Icon(
               controller.hidePassword ? Iconsax.eye_slash : Iconsax.eye,
@@ -80,25 +88,33 @@ class LoginPage extends GetView<LoginController> {
           ),
         ),
         SizedBox(height: 28.h),
-        PrimaryButton('Нэвтрэх', onPressed: controller.submit),
+        PrimaryButton(
+          'Нэвтрэх',
+          onPressed: controller.submit,
+          loading: controller.loading,
+        ),
         SizedBox(height: 20.h),
         Center(
           child: GestureDetector(
             onTap: controller.openRegister,
-            child: Text.rich(
-              TextSpan(
-                text: 'Бүртгэлгүй юу? ',
-                style: TextStyle(color: C.muted, fontSize: 13.sp),
-                children: [
-                  TextSpan(
-                    text: 'Бүртгүүлэх',
-                    style: TextStyle(
-                      color: C.orange,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 13.sp,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 8.w),
+              child: Text.rich(
+                TextSpan(
+                  text: 'Бүртгэлгүй юу? ',
+                  style: TextStyle(color: C.muted, fontSize: 13.sp),
+                  children: [
+                    TextSpan(
+                      text: 'Бүртгүүлэх',
+                      style: TextStyle(
+                        color: C.orange,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13.sp,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

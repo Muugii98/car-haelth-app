@@ -1,5 +1,10 @@
-class Car {
-  final int id, generationId;
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
+
+class Car with IdEquality {
+  @override
+  final int id;
+  final int generationId;
   final String name, year, frame, engine, vin;
   final bool isDefault;
   const Car(
@@ -18,9 +23,10 @@ class Car {
     '${j['year'] ?? ''}',
     '${j['frame'] ?? ''}',
     '${j['engine'] ?? ''}',
-    id: j['id'] as int,
+    id: toInt(j['id']),
+    generationId: toInt(j['generation_id']),
     vin: '${j['vin'] ?? ''}',
-    isDefault: j['is_default'] == true || j['is_default'] == 1,
+    isDefault: toBool(j['is_default']),
   );
 
   Map<String, dynamic> toJson() => {
@@ -34,7 +40,7 @@ class Car {
 
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<Car>? listFrom(dynamic res) => res is Map && res['status'] == true
-      ? [for (final c in res['data'] as List) Car.fromJson(c as Map)]
+      ? jsonList(res['data'], Car.fromJson)
       : null;
 
   /// Машин бүртгээгүй үеийн түр утга.

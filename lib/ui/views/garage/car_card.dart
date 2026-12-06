@@ -3,7 +3,7 @@ import 'package:car_health/core/models/car/car_model.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/icon_box.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -54,13 +54,14 @@ class CarCard extends StatelessWidget {
                       child: const Text(
                         'Идэвхтэй',
                         style: TextStyle(
-                          color: Colors.black,
+                          color: C.onBrand,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     )
                   : OutlineBtn('Сонгох', onPressed: onSelect),
               IconButton(
+                tooltip: 'Машин устгах',
                 onPressed: onDelete,
                 icon: Icon(Iconsax.trash, color: C.muted, size: 20.sp),
               ),

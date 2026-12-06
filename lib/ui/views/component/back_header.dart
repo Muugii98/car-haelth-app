@@ -1,5 +1,5 @@
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -10,7 +10,8 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
   const BackHeader(this.title, {super.key, this.eyebrow, this.subtitle});
 
   @override
-  Size get preferredSize => Size.fromHeight(76.h);
+  // Жижиг дэлгэцэнд 44px-ийн буцах товч багтахаар өндрийг хязгаарлана.
+  Size get preferredSize => Size.fromHeight(tapSize(76.h - 18.h) + 18.h);
 
   @override
   Widget build(BuildContext context) => Container(
@@ -23,20 +24,25 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
         padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 10.h),
         child: Row(
           children: [
-            InkWell(
-              customBorder: const CircleBorder(),
-              onTap: () => Get.back(),
-              child: Container(
-                width: 44.r,
-                height: 44.r,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(color: C.border),
+            Semantics(
+              button: true,
+              label: 'Буцах',
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => Get.back(),
+                child: Container(
+                  width: tapSize(44.r),
+                  height: tapSize(44.r),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: C.border),
+                  ),
+                  child: Icon(Iconsax.arrow_left, size: 22.sp),
                 ),
-                child: Icon(Iconsax.arrow_left, size: 22.sp),
               ),
             ),
             SizedBox(width: 14.w),
+            // Тогтмол өндөртэй тул мөр бүрийг 1 мөрөөр хязгаарлаж, урт нэрийг таслана.
             Expanded(
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -45,6 +51,8 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
                   if (eyebrow != null)
                     Text(
                       eyebrow!.toUpperCase(),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: C.orange,
                         fontSize: 11.sp,
@@ -54,6 +62,8 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
                     ),
                   Text(
                     title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 13.sp,
                       fontWeight: FontWeight.w800,
@@ -62,6 +72,8 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: C.muted, fontSize: 12.sp),
                     ),
                 ],

@@ -1,8 +1,11 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/constants/icon_map.dart';
 import 'package:car_health/core/models/category/part_model.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 
-class Category {
+class Category with IdEquality {
+  @override
   final int id;
   final String name;
   final IconData icon;
@@ -12,15 +15,13 @@ class Category {
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<Category>? listFrom(dynamic res) =>
       res is Map && res['status'] == true
-      ? [for (final c in res['data'] as List) Category.fromJson(c as Map)]
+      ? jsonList(res['data'], Category.fromJson)
       : null;
 
   factory Category.fromJson(Map j) => Category(
     '${j['name'] ?? ''}',
-    iconOf(j['icon'] as String?),
-    id: (j['id'] as num?)?.toInt() ?? 0,
-    parts: [
-      for (final p in (j['parts'] as List? ?? [])) Part.fromJson(p as Map),
-    ],
+    iconOf(strOrNull(j['icon'])),
+    id: toInt(j['id']),
+    parts: [...jsonList(j['parts'], Part.fromJson)],
   );
 }

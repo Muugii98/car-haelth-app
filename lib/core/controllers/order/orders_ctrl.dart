@@ -1,7 +1,7 @@
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/models/order/order_model.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Миний захиалга: backend-ээс (/api/order/list) авна.
 class OrdersController extends GetxController {

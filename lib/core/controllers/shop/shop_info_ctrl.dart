@@ -1,15 +1,11 @@
+import 'package:car_health/core/utils/image_pick.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/models/profile/address_model.dart';
-import 'package:car_health/core/utils/upload.dart';
-import 'package:car_health/ui/views/profile/address_map_page.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lambda/modules/network_util.dart';
 
 class ShopInfoController extends GetxController {
-  final NetworkUtil _http = Get.find();
   final formKey = GlobalKey<FormState>();
   final shop = TextEditingController(text: appController.shopName);
   final address = TextEditingController(text: appController.shopAddress);
@@ -30,9 +26,9 @@ class ShopInfoController extends GetxController {
 
   /// Газрын зураг нээж дэлгүүрийн байршил сонгуулна; хаяг, lat/lng-ийг бөглөнө.
   Future<void> pickOnMap() async {
-    final pick = await Get.to<AddressPick>(
-      () => AddressMapPage(lat: lat, lng: lng, initialAddress: address.text),
-      fullscreenDialog: true,
+    final pick = await Get.toNamed<AddressPick>(
+      '/address-map',
+      arguments: {'lat': lat, 'lng': lng, 'address': address.text},
     );
     if (pick == null) return;
     lat = pick.lat;
@@ -42,18 +38,10 @@ class ShopInfoController extends GetxController {
   }
 
   Future<void> pickLogo(ImageSource source) async {
-    try {
-      final f = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 800,
-        imageQuality: 80,
-      );
-      if (f == null) return;
-      logoPath = f.path;
-      update();
-    } catch (_) {
-      Get.snackbar('Лого', 'Зураг сонгож чадсангүй');
-    }
+    final path = await pickImagePath(source, maxWidth: 800, errorTitle: 'Лого');
+    if (path == null) return;
+    logoPath = path;
+    update();
   }
 
   void removeLogo() {
@@ -68,47 +56,20 @@ class ShopInfoController extends GetxController {
       ? 'Газрын зургаас байршлаа сонгоно уу'
       : null;
 
-  String? validateContact(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Нэрээ оруулна уу' : null;
-
-  String? validateContactPhone(String? v) {
-    final t = (v ?? '').trim();
-    if (t.isEmpty) return null; // заавал биш
-    return RegExp(r'^\d{8}$').hasMatch(t)
-        ? null
-        : 'Утасны дугаар 8 оронтой байх ёстой';
-  }
-
   Future<void> save() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
-    showLoading();
-    var logo = logoPath;
-    if (logo != null && !isRemote(logo)) {
-      logo = await uploadImage(logo);
-      if (logo == null) return _fail();
-    }
-    final res = await _http.postNotShowError('/api/profile/update', {
-      'name': contact.text.trim(),
-      'shop_name': shop.text.trim(),
-      'shop_address': address.text.trim(),
-      'shop_phone': contactPhone.text.trim(),
-      if (lat != null && lng != null) ...{'shop_lat': lat, 'shop_lng': lng},
-      'shop_description': description.text.trim(),
-      'logo': logo ?? '',
-    });
-    if (res is! Map || res['status'] != true) return _fail();
-    await appController.saveUserFromApi(res['data'] as Map);
-    hideLoading();
-    Get.back();
-    await showResultDialog(
-      success: true,
-      title: '${res['msg'] ?? 'Амжилттай хадгаллаа'}',
+    await appController.updateProfile(
+      image: logoPath,
+      body: (logo) => {
+        'name': contact.text.trim(),
+        'shop_name': shop.text.trim(),
+        'shop_address': address.text.trim(),
+        'shop_phone': contactPhone.text.trim(),
+        if (lat != null && lng != null) ...{'shop_lat': lat, 'shop_lng': lng},
+        'shop_description': description.text.trim(),
+        'logo': logo,
+      },
     );
-  }
-
-  Future<void> _fail() async {
-    hideLoading();
-    await showResultDialog(success: false, title: 'Алдаа гарлаа');
   }
 
   @override

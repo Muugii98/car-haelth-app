@@ -1,7 +1,10 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/time_ago.dart';
 
 /// Дэлгүүрт ирсэн хэрэглэгчийн хүсэлт (backend: /api/shop/requests).
-class ShopRequest {
+class ShopRequest with IdEquality {
+  @override
   final int id;
   final String car, title, status, customer, location, note;
 
@@ -34,20 +37,20 @@ class ShopRequest {
   });
 
   factory ShopRequest.fromJson(Map j) {
-    final photos = [for (final p in (j['photos'] as List? ?? [])) '$p'];
+    final photos = [for (final p in asList(j['photos'])) '$p'];
     final cond = switch ('${j['condition']}') {
       'new' => 'Шинэ',
       'used' => 'Хуучин',
       _ => 'Аль нь ч',
     };
-    final offer = j['my_offer'] as Map?;
-    final car = (j['car_info'] as Map?) ?? const {};
+    final offer = mapOrNull(j['my_offer']);
+    final car = jsonMap(j['car_info']);
     String s(Object? v) => '${v ?? ''}';
     return ShopRequest(
       '${j['car'] ?? ''}',
       '${j['title'] ?? ''}',
       photos.isEmpty ? cond : '$cond · ${photos.length} зураг',
-      id: (j['id'] as num?)?.toInt() ?? 0,
+      id: toInt(j['id']),
       customer: '${j['customer'] ?? 'Хэрэглэгч'}',
       location: '${j['location'] ?? ''}',
       note: '${j['note'] ?? ''}',
@@ -56,8 +59,8 @@ class ShopRequest {
       carEngine: s(car['engine']),
       carVin: s(car['vin']),
       photos: photos,
-      offerPrice: (offer?['price'] as num?)?.toInt(),
-      offerStatus: offer?['status'] as String?,
+      offerPrice: toIntOrNull(offer?['price']),
+      offerStatus: strOrNull(offer?['status']),
       createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
     );
   }
@@ -65,7 +68,7 @@ class ShopRequest {
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<ShopRequest>? listFrom(dynamic res) =>
       res is Map && res['status'] == true
-      ? [for (final r in res['data'] as List) ShopRequest.fromJson(r as Map)]
+      ? jsonList(res['data'], ShopRequest.fromJson)
       : null;
 
   String get age => timeAgo(createdAt);

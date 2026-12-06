@@ -1,3 +1,4 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/profile/addresses_ctrl.dart';
@@ -6,7 +7,8 @@ import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/auth_field.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -21,6 +23,9 @@ class AddressesPage extends GetView<AddressesController> {
       builder: (_) {
         if (controller.loading) {
           return skPage([const AddressCardsSkeleton()]);
+        }
+        if (controller.failed && controller.items.isEmpty) {
+          return Center(child: LoadError(onRetry: controller.retry));
         }
         if (controller.items.isEmpty) return _empty();
         return RefreshIndicator(
@@ -40,11 +45,8 @@ class AddressesPage extends GetView<AddressesController> {
         );
       },
     ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
-        child: PrimaryButton('+ Хаяг нэмэх', onPressed: _openAdd),
-      ),
+    bottomNavigationBar: BottomActionBar(
+      child: PrimaryButton('+ Хаяг нэмэх', onPressed: _openAdd),
     ),
   );
 
@@ -80,67 +82,63 @@ class AddressesPage extends GetView<AddressesController> {
   void _openAdd() {
     controller.resetForm();
     Get.bottomSheet(
-      Container(
-        decoration: BoxDecoration(
-          color: C.card,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-          border: const Border(top: BorderSide(color: C.border)),
-        ),
-        padding: EdgeInsets.fromLTRB(
-          20.w,
-          10.h,
-          20.w,
-          MediaQuery.of(Get.context!).viewInsets.bottom + 16.h,
-        ),
-        child: SafeArea(
-          child: SingleChildScrollView(
-            child: Form(
-              key: controller.formKey,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 40.w,
-                    height: 4.h,
-                    decoration: BoxDecoration(
-                      color: C.border,
-                      borderRadius: BorderRadius.circular(4.r),
+      // Builder: гар нээгдэх бүрд viewInsets шинэчлэгдэж sheet дээш өргөгдөнө.
+      Builder(
+        builder: (context) => Container(
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+            border: const Border(top: BorderSide(color: C.border)),
+          ),
+          padding: EdgeInsets.fromLTRB(
+            20.w,
+            10.h,
+            20.w,
+            MediaQuery.viewInsetsOf(context).bottom + 16.h,
+          ),
+          child: SafeArea(
+            child: SingleChildScrollView(
+              child: Form(
+                key: controller.formKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SheetHandle(),
+                    SizedBox(height: 18.h),
+                    Text(
+                      'Хаяг нэмэх',
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 18.h),
-                  Text(
-                    'Хаяг нэмэх',
-                    style: TextStyle(
-                      fontSize: 16.sp,
-                      fontWeight: FontWeight.w800,
+                    SizedBox(height: 18.h),
+                    AuthField(
+                      label: 'Нэр',
+                      hint: 'Гэр, Ажил...',
+                      icon: Iconsax.tag,
+                      controller: controller.title,
+                      validator: controller.validateTitle,
                     ),
-                  ),
-                  SizedBox(height: 18.h),
-                  AuthField(
-                    label: 'Нэр',
-                    hint: 'Гэр, Ажил...',
-                    icon: Iconsax.tag,
-                    controller: controller.title,
-                    validator: controller.validateTitle,
-                  ),
-                  SizedBox(height: 14.h),
-                  AuthField(
-                    label: 'Дэлгэрэнгүй хаяг',
-                    hint: 'Газрын зургаас сонгох',
-                    icon: Iconsax.location,
-                    controller: controller.detail,
-                    validator: controller.validateDetail,
-                    maxLines: 3,
-                    readOnly: true,
-                    onTap: controller.pickOnMap,
-                    suffix: Icon(Iconsax.map_1, color: C.orange, size: 20.sp),
-                  ),
-                  SizedBox(height: 20.h),
-                  SizedBox(
-                    width: double.infinity,
-                    child: PrimaryButton('Нэмэх', onPressed: controller.add),
-                  ),
-                ],
+                    SizedBox(height: 14.h),
+                    AuthField(
+                      label: 'Дэлгэрэнгүй хаяг',
+                      hint: 'Газрын зургаас сонгох',
+                      icon: Iconsax.location,
+                      controller: controller.detail,
+                      validator: controller.validateDetail,
+                      maxLines: 3,
+                      readOnly: true,
+                      onTap: controller.pickOnMap,
+                      suffix: Icon(Iconsax.map_1, color: C.orange, size: 20.sp),
+                    ),
+                    SizedBox(height: 20.h),
+                    SizedBox(
+                      width: double.infinity,
+                      child: PrimaryButton('Нэмэх', onPressed: controller.add),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -225,6 +223,7 @@ class AddressesPage extends GetView<AddressesController> {
             ),
           ),
           IconButton(
+            tooltip: 'Устгах',
             onPressed: () => controller.remove(a),
             icon: Icon(Iconsax.trash, color: C.muted, size: 20.sp),
           ),

@@ -1,44 +1,27 @@
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:skeletons/skeletons.dart';
+import 'package:car_health/ui/views/component/app_card.dart';
+import 'package:car_health/ui/skeletons/sk_shimmer.dart';
 
-/// Skeleton loading-ийн үндсэн блокууд (`skeletons` багцын SkeletonAvatar/SkeletonLine дээр).
-/// Блок бүр өөрийн shimmer-тэй тул карт (бодит дизайнтай ижил) дотор тавьж болно.
+/// Skeleton loading-ийн үндсэн блокууд. [skPage] доторх бүх блок нэг [SkShimmer]-ээр
+/// синхрон гялалзана; ганцаараа тавьсан блок өөрийн shimmer-тэй.
 
 /// Дөрвөлжин блок (зураг, товч, шошго).
-Widget skBox(double w, double h, {double r = 12}) => SkeletonAvatar(
-  style: SkeletonAvatarStyle(
-    width: w,
-    height: h,
-    borderRadius: BorderRadius.circular(r),
-  ),
-);
+Widget skBox(double w, double h, {double r = 12}) =>
+    SkBlock(width: w, height: h, radius: r);
 
 /// Дугуй блок (avatar, дүрс).
-Widget skCircle(double d) => SkeletonAvatar(
-  style: SkeletonAvatarStyle(width: d, height: d, shape: BoxShape.circle),
-);
+Widget skCircle(double d) => SkBlock(width: d, height: d, circle: true);
 
 /// Текстийн мөр. [w] өгөөгүй бол боломжит өргөнийг дүүргэнэ.
-Widget skLine({double? w, double h = 12}) => SkeletonLine(
-  style: SkeletonLineStyle(
-    width: w ?? double.infinity,
-    height: h,
-    borderRadius: BorderRadius.circular(6),
-  ),
-);
+Widget skLine({double? w, double h = 12}) =>
+    SkBlock(width: w ?? double.infinity, height: h, radius: 6);
 
 /// Бодит [AppCard]-тай ижил хүрээтэй карт (дотор нь skeleton блокууд).
-Widget skCard({required Widget child, EdgeInsets? padding}) => Container(
+Widget skCard({required Widget child, EdgeInsets? padding}) => SizedBox(
   width: double.infinity,
-  padding: padding ?? EdgeInsets.all(16.r),
-  decoration: BoxDecoration(
-    color: C.card,
-    borderRadius: BorderRadius.circular(20.r),
-    border: Border.all(color: C.border),
-  ),
-  child: child,
+  child: AppCard(padding: padding ?? EdgeInsets.all(16.r), child: child),
 );
 
 /// Skeleton-уудыг босоо жагсаалтаар зайтай байрлуулна.
@@ -53,10 +36,12 @@ Widget skList(int count, Widget Function(int i) item, {double gap = 12}) =>
     );
 
 /// Бүтэн хуудасны skeleton: гүйлгэгдэхгүй ListView (хуудасны жинхэнэ зайтай).
-Widget skPage(List<Widget> children, {EdgeInsets? padding}) => ListView(
-  physics: const NeverScrollableScrollPhysics(),
-  padding: padding ?? EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-  children: children,
+Widget skPage(List<Widget> children, {EdgeInsets? padding}) => SkShimmer(
+  child: ListView(
+    physics: const NeverScrollableScrollPhysics(),
+    padding: padding ?? EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
+    children: children,
+  ),
 );
 
 // ---------------------------------------------------------------------------

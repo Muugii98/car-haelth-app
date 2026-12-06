@@ -1,23 +1,17 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/offer/offers_ctrl.dart';
 import 'package:car_health/core/models/offer/offer_model.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
 /// Сонгосон саналуудыг (2-3) хүснэгт хэлбэрээр зэрэгцүүлж харуулна.
 Future<void> showCompareSheet(OffersController ctrl) {
   final offers = ctrl.compared;
-  return Get.bottomSheet(
-    _CompareSheet(offers, onChoose: ctrl.choose),
-    isScrollControlled: true,
-    backgroundColor: C.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-    ),
-  );
+  return AppSheet.show(_CompareSheet(offers, onChoose: ctrl.choose));
 }
 
 class _CompareSheet extends StatelessWidget {

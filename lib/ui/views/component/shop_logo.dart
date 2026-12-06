@@ -1,7 +1,7 @@
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/utils/upload.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 
@@ -16,7 +16,7 @@ class ShopLogo extends StatelessWidget {
     final fallback = Container(
       width: size,
       height: size,
-      color: const Color(0xFF262626),
+      color: C.border,
       child: Icon(Iconsax.shop, color: C.muted, size: 24.sp),
     );
     return ClipRRect(

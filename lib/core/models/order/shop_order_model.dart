@@ -1,8 +1,12 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/time_ago.dart';
 
 /// Дэлгүүрт ирсэн захиалга (backend: /api/shop/orders).
-class ShopOrder {
-  final int id, amount;
+class ShopOrder with IdEquality {
+  @override
+  final int id;
+  final int amount;
   final String no, status, title, car, customer, phone, address;
 
   /// true бол хүргэлттэй, false бол очиж авна.
@@ -23,23 +27,23 @@ class ShopOrder {
   });
 
   factory ShopOrder.fromJson(Map j) => ShopOrder(
-    id: (j['id'] as num?)?.toInt() ?? 0,
+    id: toInt(j['id']),
     no: '${j['no'] ?? ''}',
     status: '${j['status'] ?? 'paid'}',
-    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    amount: toInt(j['amount']),
     title: '${j['title'] ?? 'Сэлбэгийн захиалга'}',
     car: '${j['car'] ?? ''}',
     customer: '${j['customer'] ?? 'Хэрэглэгч'}',
     phone: '${j['phone'] ?? ''}',
     address: '${j['address'] ?? ''}',
-    delivery: j['delivery'] == true,
+    delivery: toBool(j['delivery']),
     createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
   );
 
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<ShopOrder>? listFrom(dynamic res) =>
       res is Map && res['status'] == true
-      ? [for (final o in res['data'] as List) ShopOrder.fromJson(o as Map)]
+      ? jsonList(res['data'], ShopOrder.fromJson)
       : null;
 
   String get age => timeAgo(createdAt);

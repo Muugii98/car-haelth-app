@@ -1,8 +1,10 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
+import 'package:car_health/core/constants/theme.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/garage/add_custom_car_ctrl.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -17,6 +19,7 @@ class AddCustomCarPage extends GetView<AddCustomCarController> {
     body: Form(
       key: controller.formKey,
       child: ListView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
         children: [
           Container(
@@ -24,7 +27,7 @@ class AddCustomCarPage extends GetView<AddCustomCarController> {
             decoration: BoxDecoration(
               color: C.orangeDark,
               borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: const Color(0xFF5A3322)),
+              border: Border.all(color: C.orangeBorder),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,19 +76,11 @@ class AddCustomCarPage extends GetView<AddCustomCarController> {
         ],
       ),
     ),
-    bottomNavigationBar: Container(
-      decoration: const BoxDecoration(
-        color: C.card,
-        border: Border(top: BorderSide(color: C.border)),
-      ),
-      child: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.all(20.r),
-          child: SizedBox(
-            width: double.infinity,
-            child: PrimaryButton('Хадгалах', onPressed: controller.save),
-          ),
-        ),
+    bottomNavigationBar: BottomActionBar(
+      bordered: true,
+      child: SizedBox(
+        width: double.infinity,
+        child: PrimaryButton('Хадгалах', onPressed: controller.save),
       ),
     ),
   );
@@ -141,18 +136,13 @@ class AddCustomCarPage extends GetView<AddCustomCarController> {
               horizontal: 20.w,
               vertical: 18.h,
             ),
-            enabledBorder: _border(C.border),
-            focusedBorder: _border(C.orange, 1.5),
-            errorBorder: _border(Colors.redAccent),
-            focusedErrorBorder: _border(Colors.redAccent, 1.5),
+            enabledBorder: inputBorder(C.border, 1, 18),
+            focusedBorder: inputBorder(C.orange, 1.5, 18),
+            errorBorder: inputBorder(C.danger, 1, 18),
+            focusedErrorBorder: inputBorder(C.danger, 1.5, 18),
           ),
         ),
       ],
     ),
-  );
-
-  OutlineInputBorder _border(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(18.r),
-    borderSide: BorderSide(color: c, width: w),
   );
 }

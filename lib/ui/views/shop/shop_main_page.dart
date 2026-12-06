@@ -3,7 +3,7 @@ import 'package:car_health/core/controllers/shop/shop_dashboard_ctrl.dart';
 import 'package:car_health/ui/views/shop/shop_home_page.dart';
 import 'package:car_health/ui/views/shop/shop_profile_page.dart';
 import 'package:car_health/ui/views/shop/shop_report_page.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';

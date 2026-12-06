@@ -1,3 +1,5 @@
+import 'package:car_health/ui/views/component/car_picker_sheet.dart';
+import 'package:car_health/core/constants/theme.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/car/car_model.dart';
@@ -9,7 +11,9 @@ import 'package:car_health/ui/views/component/chip_component.dart';
 import 'package:car_health/ui/views/component/floating_bottom.dart';
 import 'package:car_health/ui/views/component/image_source_sheet.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/photo_remove_button.dart';
+import 'package:car_health/ui/views/component/segment_tabs.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -23,6 +27,7 @@ class RequestPage extends GetView<RequestController> {
     body: FloatingBottom(
       content: GetBuilder<RequestController>(
         builder: (_) => ListView(
+          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
           padding: EdgeInsets.fromLTRB(
             20.w,
             20.h,
@@ -35,55 +40,22 @@ class RequestPage extends GetView<RequestController> {
           ],
         ),
       ),
-      button: PrimaryButton('Хүсэлт илгээх', onPressed: controller.submit),
-    ),
-  );
-
-  Widget _tabs() => Container(
-    padding: EdgeInsets.all(6.r),
-    decoration: BoxDecoration(
-      color: C.card,
-      borderRadius: BorderRadius.circular(20.r),
-      border: Border.all(color: C.border),
-    ),
-    child: Row(
-      children: [
-        _seg('Сэлбэг хайх', Iconsax.search_normal_1, 0),
-        _seg('Авто засвар', Iconsax.setting_2, 1),
-      ],
-    ),
-  );
-
-  Widget _seg(String t, IconData icon, int i) {
-    final on = controller.tab == i;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => controller.setTab(i),
-        child: Container(
-          height: 46.h,
-          decoration: BoxDecoration(
-            color: on ? C.orange : Colors.transparent,
-            borderRadius: BorderRadius.circular(15.r),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18.sp, color: on ? Colors.black : C.muted),
-              SizedBox(width: 8.w),
-              Text(
-                t,
-                style: TextStyle(
-                  fontSize: 13.sp,
-                  fontWeight: FontWeight.w700,
-                  color: on ? Colors.black : C.muted,
-                ),
-              ),
-            ],
-          ),
+      button: GetBuilder<RequestController>(
+        builder: (_) => PrimaryButton(
+          'Хүсэлт илгээх',
+          onPressed: controller.submit,
+          loading: controller.submitting,
         ),
       ),
-    );
-  }
+    ),
+  );
+
+  Widget _tabs() => SegmentTabs(
+    labels: const ['Сэлбэг хайх', 'Авто засвар'],
+    icons: const [Iconsax.search_normal_1, Iconsax.setting_2],
+    selected: controller.tab,
+    onChanged: controller.setTab,
+  );
 
   List<Widget> _parts() => [
     _label('Машин'),
@@ -92,13 +64,14 @@ class RequestPage extends GetView<RequestController> {
     TextField(
       controller: controller.name,
       style: TextStyle(fontSize: 13.sp),
-      decoration: _dec(null),
+      decoration: _dec(null, error: controller.nameError),
     ),
     _label('Зураг'),
     _photos(),
     _label('Төлөв'),
     Wrap(
       spacing: 10.w,
+      runSpacing: 10.h,
       children: [
         for (final (i, t) in ['Шинэ', 'Хуучин', 'Аль нь ч'].indexed)
           Chip2(
@@ -139,7 +112,10 @@ class RequestPage extends GetView<RequestController> {
         maxLength: 60,
         textCapitalization: TextCapitalization.sentences,
         style: TextStyle(fontSize: 13.sp),
-        decoration: _dec('Засварын төрлөө бичнэ үү (жишээ нь: Хаалга засах)'),
+        decoration: _dec(
+          'Засварын төрлөө бичнэ үү (жишээ нь: Хаалга засах)',
+          error: controller.repairError,
+        ),
       ),
     ],
     _label('Асуудлын тайлбар'),
@@ -159,7 +135,13 @@ class RequestPage extends GetView<RequestController> {
     final cars = controller.cars;
     return AppCard(
       padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
-      onTap: cars.isEmpty ? () => Get.toNamed('/add-car') : controller.pickCar,
+      onTap: cars.isEmpty
+          ? () => Get.toNamed('/add-car')
+          : () => showCarPickerSheet(
+              cars: cars,
+              selectedId: controller.car.id,
+              onPick: controller.selectCar,
+            ),
       child: Row(
         children: [
           Icon(Iconsax.car, color: C.orange, size: 20.sp),
@@ -232,26 +214,16 @@ class RequestPage extends GetView<RequestController> {
                 margin: EdgeInsets.only(right: 10.w),
                 clipBehavior: Clip.antiAlias,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF2A2A2A),
+                  color: C.surface2,
                   borderRadius: BorderRadius.circular(16.r),
                 ),
                 child: PhotoImage(path, width: 92.r, height: 92.r),
               ),
               Positioned(
-                top: -6.r,
-                right: 4.w,
-                child: GestureDetector(
+                top: 0,
+                right: 10.w,
+                child: PhotoRemoveButton(
                   onTap: () => controller.removePhoto(i),
-                  child: Container(
-                    width: 24.r,
-                    height: 24.r,
-                    decoration: BoxDecoration(
-                      color: C.card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: C.border),
-                    ),
-                    child: Icon(Icons.close_rounded, size: 14.sp),
-                  ),
                 ),
               ),
             ],
@@ -295,18 +267,14 @@ class RequestPage extends GetView<RequestController> {
     ),
   );
 
-  InputDecoration _dec(String? hint) => InputDecoration(
+  /// Загвар нь theme-ийн inputDecorationTheme-ээс; энд зөвхөн ялгаатай хэсэг.
+  InputDecoration _dec(String? hint, {String? error}) => InputDecoration(
     hintText: hint,
     hintStyle: TextStyle(color: C.muted, fontSize: 14.sp),
-    filled: true,
-    fillColor: C.card,
-    enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18.r),
-      borderSide: BorderSide(color: hint == null ? C.orange : C.border),
-    ),
-    focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(18.r),
-      borderSide: const BorderSide(color: C.orange),
-    ),
+    errorText: error,
+    enabledBorder: inputBorder(hint == null ? C.orange : C.border, 1, 18),
+    focusedBorder: inputBorder(C.orange, 1, 18),
+    errorBorder: inputBorder(C.danger, 1, 18),
+    focusedErrorBorder: inputBorder(C.danger, 1.5, 18),
   );
 }

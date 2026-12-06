@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:car_health/core/constants/values.dart';
+import 'package:car_health/core/utils/image_pick.dart';
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/models/order/shop_order_model.dart';
@@ -6,11 +11,11 @@ import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/core/utils/upload.dart';
 import 'package:car_health/core/models/request/shop_report_model.dart';
 import 'package:car_health/core/models/request/shop_request_model.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Дэлгүүрийн самбар: ирсэн хүсэлтүүд ба илгээсэн саналууд (backend: /api/shop/*).
 class ShopDashboardController extends GetxController {
@@ -43,21 +48,23 @@ class ShopDashboardController extends GetxController {
   void resetOffer() {
     price.clear();
     offerPhotos.clear();
+    priceError = null;
+  }
+
+  /// Үнийн талбарын доор харагдах алдаа (snackbar биш).
+  String? priceError;
+
+  void onPriceChanged(String _) {
+    if (priceError == null) return;
+    priceError = null;
+    update();
   }
 
   Future<void> pickOfferPhoto(ImageSource source) async {
-    try {
-      final f = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1280,
-        imageQuality: 80,
-      );
-      if (f == null) return;
-      offerPhotos.add(f.path);
-      update();
-    } catch (_) {
-      Get.snackbar('Зураг', 'Зураг сонгож чадсангүй');
-    }
+    final path = await pickImagePath(source);
+    if (path == null) return;
+    offerPhotos.add(path);
+    update();
   }
 
   void removeOfferPhoto(int i) {
@@ -80,12 +87,12 @@ class ShopDashboardController extends GetxController {
       '/api/shop/report',
       params: {'period': _periodKeys[p]},
     );
-    if (res is Map && res['status'] == true) {
-      _reports[p] = ShopReport.fromJson(res['data'] as Map);
-      reportFailed = false;
-    } else {
-      reportFailed = !_reports.containsKey(p);
-    }
+    final ok = res is Map && res['status'] == true;
+    if (ok) _reports[p] = ShopReport.fromJson(jsonMap(res['data']));
+    // Хүлээх хооронд өөр үе сонгосон бол тухайн үеийн loading/алдааг
+    // хуучин хариугаар өөрчлөхгүй (кэшид хадгалсан нь хангалттай).
+    if (p != period) return;
+    reportFailed = !ok && !_reports.containsKey(p);
     reportLoading = false;
     update();
   }
@@ -98,11 +105,20 @@ class ShopDashboardController extends GetxController {
   }
 
   Future<void> load() async {
-    final results = await Future.wait([
-      ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'new'}),
-      ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'sent'}),
-      ApiCache.get(_http, '/api/shop/orders'),
-    ]);
+    final List<dynamic> results;
+    try {
+      results = await Future.wait([
+        ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'new'}),
+        ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'sent'}),
+        ApiCache.get(_http, '/api/shop/orders'),
+      ]);
+    } catch (e) {
+      debugPrint('shop dashboard load алдаа: $e');
+      failed = true;
+      loading = false;
+      update();
+      return;
+    }
     final fresh = ShopRequest.listFrom(results[0]);
     final sentList = ShopRequest.listFrom(results[1]);
     final orderList = ShopOrder.listFrom(results[2]);
@@ -133,15 +149,34 @@ class ShopDashboardController extends GetxController {
     update();
   }
 
-  void logout() {
-    appController.logout();
-    Get.offAllNamed('/login');
-  }
+  Future<void> logout() => appController.confirmLogout();
 
   /// Хүсэлтийг энэ төхөөрөмж дээр жагсаалтаас нууна (серверт хадгалахгүй).
+  /// Доор "Буцаах" товчтой мессеж гарч, буруу дарсан бол сэргээнэ.
   void skip(ShopRequest r) {
+    final at = list.indexOf(r);
     _skipped.add(r.id);
     list.remove(r);
+    update();
+    Get.closeCurrentSnackbar();
+    Get.snackbar(
+      'Алгаслаа',
+      r.title,
+      snackPosition: SnackPosition.BOTTOM,
+      duration: const Duration(seconds: 4),
+      mainButton: TextButton(
+        onPressed: () {
+          Get.closeCurrentSnackbar();
+          _undoSkip(r, at);
+        },
+        child: const Text('Буцаах', style: TextStyle(color: C.orange)),
+      ),
+    );
+  }
+
+  void _undoSkip(ShopRequest r, int at) {
+    if (!_skipped.remove(r.id) || list.contains(r)) return;
+    list.insert(at.clamp(0, list.length), r);
     update();
   }
 
@@ -149,20 +184,18 @@ class ShopDashboardController extends GetxController {
   Future<void> advanceOrder(ShopOrder o) async {
     final next = o.nextStatus;
     if (next == null) return;
-    showLoading();
-    final res = await _http.postNotShowError('/api/shop/order/status', {
-      'id': o.id,
-      'status': next,
-    });
-    hideLoading();
+    final res = await runWithLoading(
+      () => _http.postNotShowError('/api/shop/order/status', {
+        'id': o.id,
+        'status': next,
+      }),
+    );
     final list = ShopOrder.listFrom(res);
     if (list == null) {
       await showResultDialog(
         success: false,
         title: 'Алдаа гарлаа',
-        message: res is Map && '${res['msg'] ?? ''}'.isNotEmpty
-            ? '${res['msg']}'
-            : null,
+        message: apiMsg(res),
       );
       return;
     }
@@ -174,25 +207,22 @@ class ShopDashboardController extends GetxController {
     if (_sending) return;
     final v = parseMoney(price.text);
     if (v <= 0) {
-      Get.snackbar('Санал илгээх', 'Үнээ оруулна уу');
+      priceError = 'Үнээ оруулна уу';
+      update();
       return;
     }
     _sending = true;
     showLoading();
-    final urls = <String>[];
-    for (final path in offerPhotos) {
-      final url = await uploadImage(path);
-      if (url == null) {
-        hideLoading();
-        _sending = false;
-        await showResultDialog(
-          success: false,
-          title: 'Алдаа гарлаа',
-          message: 'Зураг байршуулж чадсангүй',
-        );
-        return;
-      }
-      urls.add(url);
+    final urls = await uploadAll(offerPhotos);
+    if (urls == null) {
+      hideLoading();
+      _sending = false;
+      await showResultDialog(
+        success: false,
+        title: 'Алдаа гарлаа',
+        message: 'Зураг байршуулж чадсангүй',
+      );
+      return;
     }
     final res = await _http.postNotShowError('/api/shop/offer', {
       'request_id': r.id,
@@ -205,21 +235,17 @@ class ShopDashboardController extends GetxController {
       await showResultDialog(
         success: false,
         title: 'Алдаа гарлаа',
-        message: res is Map && '${res['msg'] ?? ''}'.isNotEmpty
-            ? '${res['msg']}'
-            : null,
+        message: apiMsg(res),
       );
       return;
     }
     resetOffer();
-    list.remove(r); // дэлгэрэнгүй хуудас үүнээр хаагдах эсэхийг мэднэ
+    list.remove(r);
     update();
-    Get.back(); // санал илгээх sheet-ийг хаана
-    await showResultDialog(
-      success: true,
-      title: '${res['msg'] ?? 'Санал амжилттай илгээгдлээ'}',
-    );
-    load();
+    // Sheet-ийг амжилтын мессежтэй хаана; амжилтын dialog-ийг дуудагч тал
+    // (хуудсаа хаасны дараа) харуулна — эс бөгөөс дараах Get.back() dialog-ийг хаана.
+    Get.back(result: '${res['msg'] ?? 'Санал амжилттай илгээгдлээ'}');
+    unawaited(load());
   }
 
   @override

@@ -1,23 +1,34 @@
 import 'dart:io';
 
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Хувилбар шалгана (fat-ийн /api/check-version-тэй ижил). Үргэлжлүүлж болох бол true.
 /// Заавал шинэчлэх хувилбар бол dialog хаагдахгүй, false буцаахгүй (хэзээ ч).
 Future<bool> checkAppVersion() async {
-  final info = await PackageInfo.fromPlatform();
-  final res = await Get.find<NetworkUtil>().post('/api/check-version', {
-    'platform_type': Platform.isAndroid ? 'android' : 'ios',
-    'version': '${info.version}+${info.buildNumber}',
-  });
-  if (res is! Map || res['status'] == true) return true;
+  final Object? res;
+  try {
+    final info = await PackageInfo.fromPlatform();
+    // Офлайн үед алдааны dialog гаргахгүй, апп үргэлжилнэ.
+    res = await Get.find<NetworkUtil>().postNotShowError('/api/check-version', {
+      'platform_type': Platform.isAndroid ? 'android' : 'ios',
+      'version': '${info.version}+${info.buildNumber}',
+    });
+  } catch (_) {
+    return true;
+  }
+  // Зөвхөн сервер шинэчлэлт гэж тодорхой хэлсэн үед (status:false + update)
+  // dialog гаргана. 5xx/404 зэрэг өөр хариу (`{"message": ...}`) апп-ыг саатуулахгүй.
+  if (res is! Map || res['status'] != false || !res.containsKey('update')) {
+    return true;
+  }
 
-  final required = res['update'] == 1;
+  final required = toBool(res['update']);
   final link = '${res['link'] ?? ''}';
   final skip = await Get.dialog<bool>(
     PopScope(

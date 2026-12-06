@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/ui/views/profile/address_map_page.dart';
 import 'package:car_health/core/controllers/authentication/login_ctrl.dart';
 import 'package:car_health/core/controllers/authentication/register_ctrl.dart';
 import 'package:car_health/core/controllers/authentication/splash_ctrl.dart';
@@ -44,12 +46,47 @@ import 'package:car_health/ui/views/shop/shop_info_page.dart';
 import 'package:car_health/ui/views/shop/shop_main_page.dart';
 import 'package:car_health/ui/views/shop/shop_products_page.dart';
 import 'package:car_health/ui/views/shop/shop_request_detail_page.dart';
+import 'package:car_health/core/utils/route_guard.dart';
+import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:get/get.dart';
 
 class AppRouter {
   AppRouter._();
 
-  static final routes = <GetPage>[
+  /// Хуудас бүрийн хандалт. Энд байхгүй бол [RouteAccess.user].
+  static const _access = <String, RouteAccess>{
+    '/': RouteAccess.public,
+    '/onboarding': RouteAccess.public,
+    '/login': RouteAccess.public,
+    '/register': RouteAccess.public,
+    '/notifications': RouteAccess.any,
+    '/edit-profile': RouteAccess.any,
+    '/help': RouteAccess.any,
+    '/address-map': RouteAccess.any,
+    '/shop-dashboard': RouteAccess.shop,
+    '/shop-info': RouteAccess.shop,
+    '/shop-products': RouteAccess.shop,
+    '/shop-request': RouteAccess.shop,
+  };
+
+  /// Бүх хуудсанд [AuthGuard] залгана.
+  static final routes = [
+    for (final p in _routes)
+      p.copy(
+        middlewares: [
+          ...?p.middlewares,
+          AuthGuard(_access[p.name] ?? RouteAccess.user),
+        ],
+      ),
+  ];
+
+  /// Бүртгэлгүй замаар орвол харуулах хуудас.
+  static final unknown = GetPage(
+    name: '/not-found',
+    page: () => const MissingArgsView(),
+  );
+
+  static final _routes = <GetPage>[
     GetPage(
       name: '/',
       page: () => const SplashPage(),
@@ -158,6 +195,18 @@ class AppRouter {
       binding: BindingsBuilder(() => Get.lazyPut(() => AddressesController())),
     ),
     GetPage(name: '/payment-methods', page: () => const PaymentMethodsPage()),
+    GetPage(
+      name: '/address-map',
+      fullscreenDialog: true,
+      page: () {
+        final a = jsonMap(Get.arguments);
+        return AddressMapPage(
+          lat: (a['lat'] as num?)?.toDouble(),
+          lng: (a['lng'] as num?)?.toDouble(),
+          initialAddress: '${a['address'] ?? ''}',
+        );
+      },
+    ),
     GetPage(
       name: '/help',
       page: () => const HelpPage(),

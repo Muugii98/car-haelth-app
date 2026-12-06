@@ -1,8 +1,12 @@
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/core/models/id_equality.dart';
 import 'package:car_health/core/utils/time_ago.dart';
 
 /// Дэлгүүрээс хүсэлтэд ирүүлсэн үнийн санал (backend: /api/request/offers).
-class Offer {
-  final int id, shopId;
+class Offer with IdEquality {
+  @override
+  final int id;
+  final int shopId;
   final String shop, district, condition, warranty, note, address, phone;
 
   /// Дэлгүүрийн газрын зургийн байршил (заагаагүй бол null).
@@ -37,10 +41,10 @@ class Offer {
   });
 
   factory Offer.fromJson(Map j) {
-    final shop = (j['shop'] as Map?) ?? const {};
+    final shop = jsonMap(j['shop']);
     return Offer(
       '${shop['name'] ?? ''}',
-      (shop['rating'] as num?)?.toDouble() ?? 0,
+      toDouble(shop['rating']),
       '${shop['district'] ?? shop['address'] ?? ''}',
       switch ('${j['condition']}') {
         'new' => 'Шинэ',
@@ -48,18 +52,18 @@ class Offer {
         _ => '',
       },
       '${j['warranty'] ?? ''}',
-      (j['price'] as num?)?.toInt() ?? 0,
-      id: (j['id'] as num?)?.toInt() ?? 0,
+      toInt(j['price']),
+      id: toInt(j['id']),
       note: '${j['note'] ?? ''}',
-      shopId: (shop['id'] as num?)?.toInt() ?? 0,
+      shopId: toInt(shop['id']),
       address: '${shop['address'] ?? ''}',
       phone: '${shop['phone'] ?? ''}',
-      lat: (shop['lat'] as num?)?.toDouble(),
-      lng: (shop['lng'] as num?)?.toDouble(),
+      lat: toDoubleOrNull(shop['lat']),
+      lng: toDoubleOrNull(shop['lng']),
       createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
-      ratingCount: (shop['rating_count'] as num?)?.toInt() ?? 0,
+      ratingCount: toInt(shop['rating_count']),
       logo: '${shop['logo'] ?? ''}',
-      images: [for (final i in (j['images'] as List? ?? [])) '$i'],
+      images: [for (final i in asList(j['images'])) '$i'],
     );
   }
 

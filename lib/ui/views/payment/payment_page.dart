@@ -1,3 +1,4 @@
+import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/app_controller.dart';
 import 'package:car_health/core/controllers/payment/payment_ctrl.dart';
@@ -9,7 +10,7 @@ import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/payment_badge.dart';
 import 'package:car_health/ui/views/component/shop_logo.dart';
 import 'package:car_health/ui/views/component/tag_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -18,124 +19,137 @@ class PaymentPage extends GetView<PaymentController> {
   const PaymentPage({super.key});
 
   @override
-  Widget build(BuildContext context) => GetBuilder<PaymentController>(
-    builder: (_) {
-      final o = controller.offer;
-      return Scaffold(
-        appBar: const BackHeader('Төлбөр', eyebrow: 'Захиалга баталгаажуулах'),
-        body: ListView(
-          padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
-          children: [
-            _summary(o),
-            _title('Хүлээн авах'),
-            Row(
-              children: [
-                Expanded(
-                  child: _delivery(
-                    Iconsax.shop,
-                    'Очиж авах',
-                    'Дэлгүүрээс',
-                    controller.pickup,
-                    () => controller.setPickup(true),
-                  ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: _delivery(
-                    Iconsax.truck_fast,
-                    'Хүргүүлэх',
-                    'Хаягаар',
-                    !controller.pickup,
-                    () => controller.setPickup(false),
-                  ),
-                ),
-              ],
-            ),
-            if (controller.pickup && o.address.isNotEmpty) ...[
-              SizedBox(height: 10.h),
-              Row(
-                children: [
-                  Icon(Iconsax.location, color: C.muted, size: 15.sp),
-                  SizedBox(width: 6.w),
-                  Expanded(
-                    child: Text(
-                      o.address,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(color: C.muted, fontSize: 12.sp),
-                    ),
-                  ),
-                ],
+  Widget build(BuildContext context) => Get.arguments is! Offer
+      ? const MissingArgsView()
+      : GetBuilder<PaymentController>(
+          builder: (_) {
+            final o = controller.offer;
+            return Scaffold(
+              appBar: const BackHeader(
+                'Төлбөр',
+                eyebrow: 'Захиалга баталгаажуулах',
               ),
-            ],
-            _title('Төлбөрийн хэлбэр'),
-            for (final (i, m) in PaymentController.methods.indexed) ...[
-              _method(i, m),
-              SizedBox(height: 10.h),
-            ],
-            _title('Төлбөрийн задаргаа'),
-            AppCard(
-              padding: EdgeInsets.all(18.r),
-              child: Column(
+              body: ListView(
+                padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
                 children: [
-                  _row('Сэлбэг', money(o.price)),
-                  SizedBox(height: 12.h),
-                  _row(
-                    'Хүргэлт',
-                    controller.pickup ? 'Үнэгүй' : 'Дэлгүүртэй тохирно',
-                    muted: true,
-                  ),
-                  Padding(
-                    padding: EdgeInsets.symmetric(vertical: 14.h),
-                    child: const Divider(height: 1, color: C.border),
-                  ),
-                  _row('Нийт төлөх', money(o.price), accent: true, big: true),
-                ],
-              ),
-            ),
-          ],
-        ),
-        bottomNavigationBar: Container(
-          decoration: const BoxDecoration(
-            color: C.card,
-            border: Border(top: BorderSide(color: C.border)),
-          ),
-          child: SafeArea(
-            child: Padding(
-              padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
-              child: Row(
-                children: [
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  _summary(o),
+                  _title('Хүлээн авах'),
+                  Row(
                     children: [
-                      Text(
-                        'Нийт',
-                        style: TextStyle(color: C.muted, fontSize: 12.sp),
+                      Expanded(
+                        child: _delivery(
+                          Iconsax.shop,
+                          'Очиж авах',
+                          'Дэлгүүрээс',
+                          controller.pickup,
+                          () => controller.setPickup(true),
+                        ),
                       ),
-                      SizedBox(height: 2.h),
-                      Text(
-                        money(o.price),
-                        style: TextStyle(
-                          color: C.orange,
-                          fontSize: 18.sp,
-                          fontWeight: FontWeight.w800,
+                      SizedBox(width: 12.w),
+                      Expanded(
+                        child: _delivery(
+                          Iconsax.truck_fast,
+                          'Хүргүүлэх',
+                          'Хаягаар',
+                          !controller.pickup,
+                          () => controller.setPickup(false),
                         ),
                       ),
                     ],
                   ),
-                  SizedBox(width: 20.w),
-                  Expanded(
-                    child: PrimaryButton('Төлөх', onPressed: controller.pay),
+                  if (controller.pickup && o.address.isNotEmpty) ...[
+                    SizedBox(height: 10.h),
+                    Row(
+                      children: [
+                        Icon(Iconsax.location, color: C.muted, size: 15.sp),
+                        SizedBox(width: 6.w),
+                        Expanded(
+                          child: Text(
+                            o.address,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: C.muted, fontSize: 12.sp),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  _title('Төлбөрийн хэлбэр'),
+                  for (final (i, m) in PaymentController.methods.indexed) ...[
+                    _method(i, m),
+                    SizedBox(height: 10.h),
+                  ],
+                  _title('Төлбөрийн задаргаа'),
+                  AppCard(
+                    padding: EdgeInsets.all(18.r),
+                    child: Column(
+                      children: [
+                        _row('Сэлбэг', money(o.price)),
+                        SizedBox(height: 12.h),
+                        _row(
+                          'Хүргэлт',
+                          controller.pickup ? 'Үнэгүй' : 'Дэлгүүртэй тохирно',
+                          muted: true,
+                        ),
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: 14.h),
+                          child: const Divider(height: 1, color: C.border),
+                        ),
+                        _row(
+                          'Нийт төлөх',
+                          money(o.price),
+                          accent: true,
+                          big: true,
+                        ),
+                      ],
+                    ),
                   ),
                 ],
               ),
-            ),
-          ),
-        ),
-      );
-    },
-  );
+              bottomNavigationBar: Container(
+                decoration: const BoxDecoration(
+                  color: C.card,
+                  border: Border(top: BorderSide(color: C.border)),
+                ),
+                child: SafeArea(
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 12.h),
+                    child: Row(
+                      children: [
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Нийт',
+                              style: TextStyle(color: C.muted, fontSize: 12.sp),
+                            ),
+                            SizedBox(height: 2.h),
+                            Text(
+                              money(o.price),
+                              style: TextStyle(
+                                color: C.orange,
+                                fontSize: 18.sp,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(width: 20.w),
+                        Expanded(
+                          child: PrimaryButton(
+                            'Төлөх',
+                            onPressed: controller.pay,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
 
   Widget _title(String t) => Padding(
     padding: EdgeInsets.only(top: 26.h, bottom: 12.h),
@@ -241,7 +255,7 @@ class PaymentPage extends GetView<PaymentController> {
     ),
   );
 
-  Widget _method(int i, (String, String, String, String?) m) {
+  Widget _method(int i, (String, String, String, String?, String) m) {
     final on = controller.method == i;
     return AppCard(
       color: on ? C.orangeDark : C.card,

@@ -1,10 +1,11 @@
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/models/car/car_model.dart';
 import 'package:car_health/core/models/category/category_model.dart';
 import 'package:car_health/core/models/category/part_model.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Ангилал хуудас: ангилал (/api/category/list) болон идэвхтэй машиныг backend-ээс авна.
 class CategoryController extends GetxController {
@@ -44,12 +45,13 @@ class CategoryController extends GetxController {
 
   @override
   void onClose() {
+    CarService.to.removeListener(update);
     search.dispose();
     super.onClose();
   }
 
-  Car car = Car.none;
-  bool hasCar = false;
+  Car get car => CarService.to.activeCar;
+  bool get hasCar => CarService.to.hasCar;
   bool filterByCar = true;
   bool loading = true;
   bool failed = false;
@@ -57,39 +59,54 @@ class CategoryController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // Гаражид машин солигдвол энэ хуудсыг шинэчилнэ.
+    CarService.to.addListener(update);
     load();
   }
 
   Future<void> load({bool force = false}) async {
-    await Future.wait([_loadCategories(force), _loadCar()]);
-    loading = false;
-    update();
+    try {
+      // Машины generation шүүлтүүрт хэрэгтэй тул эхлээд машиныг уншина.
+      await _loadCar();
+      await _loadCategories(force);
+    } catch (e) {
+      debugPrint('category load алдаа: $e');
+      failed = true;
+    } finally {
+      loading = false;
+      update();
+    }
   }
 
+  /// Шүүлтүүрийг хурдан дахин дарахад хуучин хариу шинийг дарахгүйн тулд.
+  int _seq = 0;
+
   Future<void> _loadCategories(bool force) async {
+    final seq = ++_seq;
+    // "Миний машинд тохирох" идэвхтэй бол машины үеийг (generation) илгээж
+    // серверээр шүүлгэнэ.
+    final gen = car.generationId;
     final list = Category.listFrom(
       await ApiCache.get(
         _http,
         '/api/category/list',
+        params: filterByCar && gen > 0 ? {'generation_id': gen} : null,
         ttl: const Duration(minutes: 5),
         force: force,
       ),
     );
+    if (seq != _seq) return; // илүү шинэ хүсэлт явж байна
     failed = list == null;
     if (list != null) categories = list;
   }
 
-  Future<void> _loadCar() async {
-    final cars = Car.listFrom(await ApiCache.get(_http, '/api/car/list'));
-    if (cars == null) return;
-    hasCar = cars.isNotEmpty;
-    car = cars.isEmpty
-        ? Car.none
-        : cars.firstWhere((c) => c.isDefault, orElse: () => cars.first);
-  }
+  Future<void> _loadCar() => CarService.to.load();
 
-  String get carLabel =>
-      car.name.split(' · ').first.replaceFirst('Toyota ', '');
+  /// Машины нэрээс үйлдвэрлэгчийг хасна ("Toyota Prius 20" → "Prius 20").
+  String get carLabel {
+    final words = car.name.split(' · ').first.trim().split(' ');
+    return words.length > 1 ? words.skip(1).join(' ') : words.join(' ');
+  }
 
   void open(Category c) => Get.toNamed('/category-detail', arguments: c);
 
@@ -100,5 +117,6 @@ class CategoryController extends GetxController {
     }
     filterByCar = !filterByCar;
     update();
+    _loadCategories(false).then((_) => update());
   }
 }

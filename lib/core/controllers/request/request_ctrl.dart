@@ -1,20 +1,20 @@
-import 'package:car_health/core/utils/api_cache.dart';
+import 'package:car_health/core/utils/image_pick.dart';
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/controllers/app_controller.dart';
 import 'package:car_health/core/controllers/home/home_ctrl.dart';
 import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/models/car/car_model.dart';
-import 'package:car_health/ui/views/component/car_picker_sheet.dart';
 import 'package:car_health/core/utils/upload.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 class RequestController extends GetxController {
   final NetworkUtil _http = Get.find();
 
-  var cars = <Car>[];
+  List<Car> get cars => CarService.to.cars;
   bool carsLoading = true;
   final name = TextEditingController(
     text: Get.arguments is String ? Get.arguments as String : '',
@@ -46,11 +46,22 @@ class RequestController extends GetxController {
   void onInit() {
     super.onInit();
     loadCars();
+    // Бичиж эхлэхэд алдааны мессежийг арилгана.
+    name.addListener(_clearErrors);
+    customRepair.addListener(_clearErrors);
+  }
+
+  /// Талбар дээр харуулах алдаа (snackbar-ын оронд).
+  String? nameError, repairError;
+
+  void _clearErrors() {
+    if (nameError == null && repairError == null) return;
+    nameError = repairError = null;
+    update();
   }
 
   Future<void> loadCars() async {
-    final list = Car.listFrom(await ApiCache.get(_http, '/api/car/list'));
-    if (list != null) cars = list;
+    await CarService.to.load();
     carsLoading = false;
     update();
   }
@@ -67,14 +78,11 @@ class RequestController extends GetxController {
     );
   }
 
-  void pickCar() => showCarPickerSheet(
-    cars: cars,
-    selectedId: car.id,
-    onPick: (c) {
-      _carId = c.id;
-      update();
-    },
-  );
+  /// Машин сонгох sheet-ээс сонгосон машин.
+  void selectCar(Car c) {
+    _carId = c.id;
+    update();
+  }
 
   void setTab(int i) {
     tab = i;
@@ -92,18 +100,10 @@ class RequestController extends GetxController {
   }
 
   Future<void> pickPhoto(ImageSource source) async {
-    try {
-      final f = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1280,
-        imageQuality: 80,
-      );
-      if (f == null) return;
-      photos.add(f.path);
-      update();
-    } catch (_) {
-      Get.snackbar('Зураг', 'Зураг сонгож чадсангүй');
-    }
+    final path = await pickImagePath(source);
+    if (path == null) return;
+    photos.add(path);
+    update();
   }
 
   void removePhoto(int i) {
@@ -112,6 +112,12 @@ class RequestController extends GetxController {
   }
 
   bool _submitting = false;
+  bool get submitting => _submitting;
+
+  void _setSubmitting(bool v) {
+    _submitting = v;
+    update();
+  }
 
   Future<void> submit() async {
     if (_submitting) return;
@@ -121,10 +127,12 @@ class RequestController extends GetxController {
         : repairTypes[repairType];
     final title = isRepair ? 'Засвар: $repairName' : name.text.trim();
     if (isRepair ? repairName.isEmpty : title.isEmpty) {
-      Get.snackbar(
-        'Хүсэлт',
-        isRepair ? 'Засварын төрлөө бичнэ үү' : 'Сэлбэгийн нэрээ оруулна уу',
-      );
+      if (isRepair) {
+        repairError = 'Засварын төрлөө бичнэ үү';
+      } else {
+        nameError = 'Сэлбэгийн нэрээ оруулна уу';
+      }
+      update();
       return;
     }
     if (cars.isEmpty) {
@@ -136,14 +144,10 @@ class RequestController extends GetxController {
       return;
     }
 
-    _submitting = true;
+    _setSubmitting(true);
     showLoading();
-    final urls = <String>[];
-    for (final path in photos) {
-      final url = await uploadImage(path);
-      if (url == null) return _fail();
-      urls.add(url);
-    }
+    final urls = await uploadAll(photos);
+    if (urls == null) return _fail();
     final res = await _http.postNotShowError('/api/request/create', {
       'title': title,
       'car_id': car.id,
@@ -160,7 +164,7 @@ class RequestController extends GetxController {
       title: '${res['msg'] ?? 'Хүсэлт амжилттай илгээгдлээ'}',
       onClose: _goHome,
     );
-    _submitting = false;
+    _setSubmitting(false);
   }
 
   /// Нүүр хуудас руу буцаж, шинэ хүсэлтийг жагсаалтад харуулахаар шинэчилнэ.
@@ -174,13 +178,15 @@ class RequestController extends GetxController {
   }
 
   Future<void> _fail() async {
-    _submitting = false;
+    _setSubmitting(false);
     hideLoading();
     await showResultDialog(success: false, title: 'Алдаа гарлаа');
   }
 
   @override
   void onClose() {
+    name.removeListener(_clearErrors);
+    customRepair.removeListener(_clearErrors);
     name.dispose();
     note.dispose();
     repairNote.dispose();

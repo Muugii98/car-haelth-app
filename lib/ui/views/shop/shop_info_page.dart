@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/validators.dart';
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/shop/shop_info_ctrl.dart';
@@ -6,7 +8,7 @@ import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/image_source_sheet.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -19,6 +21,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
     appBar: const BackHeader('Дэлгүүрийн мэдээлэл', eyebrow: 'Профайл'),
     body: GetBuilder<ShopInfoController>(
       builder: (_) => SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.all(24.r),
         child: Form(
           key: controller.formKey,
@@ -52,7 +55,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
                 hint: 'Таны нэр',
                 icon: Iconsax.user,
                 controller: controller.contact,
-                validator: controller.validateContact,
+                validator: validateName,
               ),
               SizedBox(height: 18.h),
               AuthField(
@@ -60,7 +63,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
                 hint: 'Хэрэглэгчид харагдана · ${appController.phone}',
                 icon: Iconsax.call,
                 controller: controller.contactPhone,
-                validator: controller.validateContactPhone,
+                validator: validateOptionalPhone,
                 keyboardType: TextInputType.phone,
                 maxLength: 8,
                 digitsOnly: true,
@@ -117,13 +120,11 @@ class ShopInfoPage extends GetView<ShopInfoController> {
       ),
     ),
     // Хадгалах товч гүйлгэх хэсэгт орохгүй, доор тогтмол байна.
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 12.h),
-        child: SizedBox(
-          width: double.infinity,
-          child: PrimaryButton('Хадгалах', onPressed: controller.save),
-        ),
+    bottomNavigationBar: BottomActionBar(
+      horizontal: 24,
+      child: SizedBox(
+        width: double.infinity,
+        child: PrimaryButton('Хадгалах', onPressed: controller.save),
       ),
     ),
   );
@@ -155,7 +156,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
               shape: BoxShape.circle,
               border: Border.all(color: C.bg, width: 3),
             ),
-            child: Icon(Iconsax.camera, color: Colors.black, size: 18.sp),
+            child: Icon(Iconsax.camera, color: C.onBrand, size: 18.sp),
           ),
         ),
       ],

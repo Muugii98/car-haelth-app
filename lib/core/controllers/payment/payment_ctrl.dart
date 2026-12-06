@@ -1,18 +1,28 @@
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/controllers/home/home_ctrl.dart';
 import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/models/offer/offer_model.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 class PaymentController extends GetxController {
   /// (тэмдэг, нэр, тайлбар, logo asset).
   /// ТОДОРХОЙЛОЛТ: төлбөрийн систем (QPay, StorePay, Pocket) холбогдтол "Төлөх" дарахад
   /// захиалга шууд төлөгдсөн төлөвтэй үүснэ (`/api/order/create`).
-  static const methods = <(String, String, String, String?)>[
-    ('₮', 'Данснаас төлөх', 'Апп доторх данснаас', null),
-    ('SP', 'StorePay', 'Хуваан төлөх', 'assets/images/storepay.svg'),
-    ('P', 'Pocket', 'Хуваан төлөх', 'assets/images/pocket_icon.png'),
+  /// 5 дахь утга нь backend руу илгээх тогтвортой түлхүүр (`method`).
+  static const methods = <(String, String, String, String?, String)>[
+    // TODO(top-up): Данснаас төлөх түр хаагдсан — серверт үлдэгдэл/шалгалт
+    // хэрэгжтэл идэвхжүүлэхгүй.
+    // ('₮', 'Данснаас төлөх', 'Апп доторх данснаас', null, 'wallet'),
+    (
+      'SP',
+      'StorePay',
+      'Хуваан төлөх',
+      'assets/images/storepay.svg',
+      'storepay',
+    ),
+    ('P', 'Pocket', 'Хуваан төлөх', 'assets/images/pocket_icon.png', 'pocket'),
   ];
 
   final NetworkUtil _http = Get.find();
@@ -23,6 +33,9 @@ class PaymentController extends GetxController {
   bool _paying = false;
 
   String get methodName => methods[method].$2;
+
+  /// Backend руу илгээх түлхүүр (label биш).
+  String get methodKey => methods[method].$5;
 
   String subtitle(int i) => methods[i].$3;
 
@@ -43,7 +56,7 @@ class PaymentController extends GetxController {
     final res = await _http.postNotShowError('/api/order/create', {
       'offer_id': offer.id,
       'delivery': pickup ? 0 : 1,
-      'method': methodName,
+      'method': methodKey,
     });
     hideLoading();
     if (res is! Map || res['status'] != true) {
@@ -51,13 +64,11 @@ class PaymentController extends GetxController {
       await showResultDialog(
         success: false,
         title: 'Алдаа гарлаа',
-        message: res is Map && '${res['msg'] ?? ''}'.isNotEmpty
-            ? '${res['msg']}'
-            : null,
+        message: apiMsg(res),
       );
       return;
     }
-    final no = (res['data'] as Map?)?['no'];
+    final no = jsonMap(res['data'])['no'];
     await showResultDialog(
       success: true,
       title: '${res['msg'] ?? 'Төлбөр амжилттай төлөгдлөө'}',

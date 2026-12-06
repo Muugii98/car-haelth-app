@@ -1,5 +1,6 @@
+import 'package:car_health/core/constants/theme.dart';
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
@@ -17,6 +18,13 @@ class AuthField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
 
+  /// Гарын "Дараах/Болсон" товч. Анхдагч нь дараагийн талбар руу шилжинэ.
+  final TextInputAction textInputAction;
+
+  /// Автоматаар бөглөх (password manager). Өгөөгүй бол төрлөөс нь таана.
+  final Iterable<String>? autofillHints;
+  final ValueChanged<String>? onSubmitted;
+
   const AuthField({
     super.key,
     required this.label,
@@ -32,7 +40,16 @@ class AuthField extends StatelessWidget {
     this.maxLines = 1,
     this.readOnly = false,
     this.onTap,
+    this.textInputAction = TextInputAction.next,
+    this.autofillHints,
+    this.onSubmitted,
   });
+
+  Iterable<String>? get _hints =>
+      autofillHints ??
+      (keyboardType == TextInputType.phone
+          ? const [AutofillHints.telephoneNumber]
+          : null);
 
   @override
   Widget build(BuildContext context) => Column(
@@ -52,6 +69,11 @@ class AuthField extends StatelessWidget {
         maxLines: obscure ? 1 : maxLines,
         readOnly: readOnly,
         onTap: onTap,
+        textInputAction: maxLines > 1
+            ? TextInputAction.newline
+            : textInputAction,
+        autofillHints: readOnly ? null : _hints,
+        onFieldSubmitted: onSubmitted,
         inputFormatters: digitsOnly
             ? [FilteringTextInputFormatter.digitsOnly]
             : null,
@@ -65,18 +87,13 @@ class AuthField extends StatelessWidget {
           filled: true,
           fillColor: C.card,
           contentPadding: EdgeInsets.symmetric(vertical: 18.h),
-          enabledBorder: _border(C.border),
-          focusedBorder: _border(C.orange, 1.5),
-          errorBorder: _border(Colors.redAccent),
-          focusedErrorBorder: _border(Colors.redAccent, 1.5),
+          enabledBorder: inputBorder(C.border),
+          focusedBorder: inputBorder(C.orange, 1.5),
+          errorBorder: inputBorder(C.danger),
+          focusedErrorBorder: inputBorder(C.danger, 1.5),
           errorStyle: TextStyle(fontSize: 11.sp),
         ),
       ),
     ],
-  );
-
-  OutlineInputBorder _border(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16.r),
-    borderSide: BorderSide(color: c, width: w),
   );
 }

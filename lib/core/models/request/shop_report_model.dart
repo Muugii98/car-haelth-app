@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/json.dart';
+
 /// Дэлгүүрийн тайлан (backend: /api/shop/report).
 class ShopReport {
   final int requests, offers, orders, revenue;
@@ -13,13 +15,12 @@ class ShopReport {
   });
 
   factory ShopReport.fromJson(Map j) => ShopReport(
-    requests: (j['requests'] as num?)?.toInt() ?? 0,
-    offers: (j['offers'] as num?)?.toInt() ?? 0,
-    orders: (j['orders'] as num?)?.toInt() ?? 0,
-    revenue: (j['revenue'] as num?)?.toInt() ?? 0,
+    requests: toInt(j['requests']),
+    offers: toInt(j['offers']),
+    orders: toInt(j['orders']),
+    revenue: toInt(j['revenue']),
     top: [
-      for (final t in (j['top'] as List? ?? []))
-        ('${(t as Map)['title']}', (t['count'] as num?)?.toInt() ?? 0),
+      ...jsonList(j['top'], (t) => ('${t['title'] ?? ''}', toInt(t['count']))),
     ],
   );
 

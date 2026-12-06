@@ -1,17 +1,53 @@
-# car_health
+# Car Health (`car_health`)
 
-A new Flutter project.
+Машины сэлбэгийн хүсэлт илгээж, дэлгүүрүүдээс үнийн санал авах Flutter апп.
+Хэрэглэгч (role 2), дэлгүүр (3), засварын газар (5) гэсэн дүрүүдтэй.
 
-## Getting Started
+## Шаардлага
 
-This project is a starting point for a Flutter application.
+- Flutter 3.50+ (Dart 3.14+)
+- Android Studio / Xcode, Android SDK
 
-A few resources to get you started if this is your first Flutter project:
+## Ажиллуулах
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```bash
+flutter pub get
+flutter run
+```
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Шалгах
+
+```bash
+flutter analyze
+flutter test
+```
+
+## Backend
+
+`lib/core/constants/values.dart` доторх `baseUrl` (одоогоор `http://car-health.mn`).
+Сүлжээний давхарга: `lib/core/utils/network_util.dart` (Dio).
+
+## Бүтэц
+
+```
+lib/
+  core/
+    constants/    тогтмол утга, theme, дүр (roles), машины каталог
+    controllers/  GetX controller-ууд (feature-ээр)
+    models/       өгөгдлийн моделиуд
+    utils/        network util (Dio), api cache, dialog, route guard, json/money/time helper
+  ui/
+    views/        дэлгэцүүд (feature-ээр); home-menu/ таб хуудсууд,
+                  component/ дундын widget-ууд
+    skeletons/    ачааллын skeleton/shimmer
+  router.dart     route-ууд ба хандах эрх (AuthGuard)
+  app.dart, main.dart
+test/             unit/widget тестүүд
+```
+
+## Хийгдэх (мэдэгдэж буй)
+
+- HTTPS руу шилжих (одоо cleartext HTTP)
+- Бүртгэл бодитоор устгах API
+- Release signing (одоо debug key-ээр гарын үсэг зурдаг)
+- Төлбөр / хэтэвч цэнэглэх хэсэг (`TODO(top-up)`)

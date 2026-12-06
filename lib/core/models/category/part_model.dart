@@ -1,7 +1,10 @@
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/core/models/id_equality.dart';
 import 'package:car_health/core/constants/icon_map.dart';
 import 'package:flutter/widgets.dart';
 
-class Part {
+class Part with IdEquality {
+  @override
   final int id;
   final String name, hint;
   final IconData icon;
@@ -21,9 +24,9 @@ class Part {
   factory Part.fromJson(Map j) => Part(
     '${j['name'] ?? ''}',
     '${j['hint'] ?? ''}',
-    iconOf(j['icon'] as String?),
-    id: (j['id'] as num?)?.toInt() ?? 0,
-    positions: [for (final p in (j['positions'] as List? ?? [])) '$p'],
-    isPopular: j['is_popular'] == true,
+    iconOf(strOrNull(j['icon'])),
+    id: toInt(j['id']),
+    positions: [for (final p in asList(j['positions'])) '$p'],
+    isPopular: toBool(j['is_popular']),
   );
 }

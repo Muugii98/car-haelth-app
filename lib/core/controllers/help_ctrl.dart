@@ -1,9 +1,10 @@
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:flutter/widgets.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 class FaqItem {
   final String question, answer;
@@ -42,14 +43,17 @@ class HelpController extends GetxController {
       params: {'audience': appController.isShop ? 'shop' : 'user'},
     );
     if (res is Map && res['status'] == true) {
-      final d = res['data'] as Map;
+      final d = jsonMap(res['data']);
       faq = [
-        for (final f in d['faq'] as List)
-          FaqItem('${f['title']}', '${f['body'] ?? ''}'),
+        ...jsonList(
+          d['faq'],
+          (f) => FaqItem('${f['title'] ?? ''}', '${f['body'] ?? ''}'),
+        ),
       ];
       contacts = [
-        for (final c in d['contacts'] as List)
-          ContactItem(
+        ...jsonList(
+          d['contacts'],
+          (c) => ContactItem(
             '${c['label']}',
             '${c['value'] ?? ''}',
             switch ('${c['icon']}') {
@@ -58,6 +62,7 @@ class HelpController extends GetxController {
               _ => Iconsax.info_circle,
             },
           ),
+        ),
       ];
     } else {
       failed = true;

@@ -3,8 +3,8 @@ import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/help_ctrl.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
-import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -21,19 +21,7 @@ class HelpPage extends GetView<HelpController> {
           return skPage([const HelpSkeleton()]);
         }
         if (controller.failed) {
-          return Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Мэдээлэл ачаалж чадсангүй',
-                  style: TextStyle(color: C.muted, fontSize: 13.sp),
-                ),
-                SizedBox(height: 12.h),
-                OutlineBtn('Дахин оролдох', onPressed: controller.load),
-              ],
-            ),
-          );
+          return Center(child: LoadError(onRetry: controller.load));
         }
         return RefreshIndicator(
           color: C.orange,

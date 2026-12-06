@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 /// Төлбөрийн хэлбэрийн logo: [asset] (svg эсвэл png) байвал зураг, үгүй бол [symbol] тэмдэгт.

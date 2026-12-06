@@ -1,17 +1,26 @@
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class PrimaryButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;
   final double? height;
-  const PrimaryButton(this.label, {super.key, this.onPressed, this.height});
+
+  /// true бол spinner харуулж, дахин дарагдахгүй.
+  final bool loading;
+  const PrimaryButton(
+    this.label, {
+    super.key,
+    this.onPressed,
+    this.height,
+    this.loading = false,
+  });
 
   @override
   Widget build(BuildContext context) {
-    final h = height ?? 46.h;
-    final enabled = onPressed != null;
+    final h = tapSize(height ?? 46.h);
+    final enabled = onPressed != null && !loading;
     final radius = BorderRadius.circular(h * .3);
     return Container(
       height: h,
@@ -21,17 +30,26 @@ class PrimaryButton extends StatelessWidget {
         boxShadow: enabled ? C.brandGlow : null,
       ),
       child: FilledButton(
-        onPressed: onPressed,
+        onPressed: loading ? null : onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: Colors.transparent,
           shadowColor: Colors.transparent,
-          foregroundColor: Colors.black,
-          disabledBackgroundColor: const Color(0xFF2A2A2A),
+          foregroundColor: C.onBrand,
+          disabledBackgroundColor: C.surface2,
           disabledForegroundColor: C.muted,
           shape: RoundedRectangleBorder(borderRadius: radius),
           textStyle: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
         ),
-        child: Text(label),
+        child: loading
+            ? SizedBox(
+                width: 20.r,
+                height: 20.r,
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.2,
+                  color: C.muted,
+                ),
+              )
+            : Text(label),
       ),
     );
   }
@@ -44,7 +62,7 @@ class OutlineBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-    height: 40.h,
+    height: tapSize(40.h),
     child: OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(

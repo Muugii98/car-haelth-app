@@ -1,10 +1,14 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
+import 'package:car_health/core/constants/theme.dart';
+import 'package:car_health/core/utils/json.dart';
+
 import 'dart:async';
 
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/profile/address_model.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:dio/dio.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:geocoding/geocoding.dart';
@@ -43,6 +47,15 @@ class _AddressMapPageState extends State<AddressMapPage> {
   bool _locating = false;
   bool _resolving = false;
 
+  /// Хаягийг тодорхойлох хүсэлт бүрийн дугаар: удаан ирсэн хуучин хариуг хаяна.
+  int _resolveSeq = 0;
+
+  /// Хэрэглэгч хаягийг гараар бичсэн бол газрын зургаар дарж бичихгүй.
+  bool _userEdited = false;
+
+  /// Хоосон хаягаар баталгаажуулах гэж оролдсон эсэх (алдааг талбар дээр харуулна).
+  bool _emptyError = false;
+
   @override
   void initState() {
     super.initState();
@@ -68,7 +81,11 @@ class _AddressMapPageState extends State<AddressMapPage> {
   }
 
   Future<void> _resolve() async {
+    if (!mounted || _userEdited) return;
+    final seq = ++_resolveSeq;
+    bool stale() => !mounted || seq != _resolveSeq || _userEdited;
     setState(() => _resolving = true);
+    String? resolved;
     try {
       final marks = await _geocoding.placemarkFromCoordinates(
         _center.latitude,
@@ -91,15 +108,16 @@ class _AddressMapPageState extends State<AddressMapPage> {
         }
         if (parts.length >= 4) break;
       }
-      if (mounted && parts.isNotEmpty) _address.text = parts.take(4).join(', ');
+      if (parts.isNotEmpty) resolved = parts.take(4).join(', ');
     } catch (e) {
       debugPrint('geocoding алдаа: $e');
     }
-    if (mounted && _address.text.trim().isEmpty) {
-      final text = await _nominatim(_center);
-      if (mounted && text != null) _address.text = text;
+    if (!stale()) {
+      resolved ??= await _nominatim(_center);
+      if (!stale() && resolved != null) _address.text = resolved;
     }
-    if (mounted) setState(() => _resolving = false);
+    // Хамгийн сүүлийн хүсэлт л ачааллын тэмдгийг унтраана.
+    if (mounted && seq == _resolveSeq) setState(() => _resolving = false);
   }
 
   /// Төхөөрөмжийн geocoder ажиллахгүй үед OpenStreetMap-аар нөөцлөнө.
@@ -118,7 +136,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
           receiveTimeout: const Duration(seconds: 8),
         ),
       );
-      final name = '${(res.data as Map)['display_name'] ?? ''}'.trim();
+      final name = '${jsonMap(res.data)['display_name'] ?? ''}'.trim();
       return name.isEmpty ? null : name.split(', ').take(4).join(', ');
     } catch (e) {
       debugPrint('nominatim алдаа: $e');
@@ -127,6 +145,9 @@ class _AddressMapPageState extends State<AddressMapPage> {
   }
 
   Future<void> _goToMe({bool silent = false}) async {
+    if (!mounted) return;
+    // "Миний байршил" товчийг дарсан бол хаягийг дахин автоматаар бөглөнө.
+    if (!silent) _userEdited = false;
     setState(() => _locating = true);
     try {
       if (!await Geolocator.isLocationServiceEnabled()) {
@@ -149,6 +170,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
           accuracy: LocationAccuracy.high,
         ),
       );
+      if (!mounted) return;
       _center = LatLng(pos.latitude, pos.longitude);
       _map.move(_center, 17);
       await _resolve();
@@ -162,7 +184,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
   void _confirm() {
     final text = _address.text.trim();
     if (text.isEmpty) {
-      Get.snackbar('Хаяг', 'Хаягаа оруулна уу');
+      setState(() => _emptyError = true);
       return;
     }
     Get.back(result: AddressPick(_center.latitude, _center.longitude, text));
@@ -205,45 +227,72 @@ class _AddressMapPageState extends State<AddressMapPage> {
         Positioned(
           top: MediaQuery.of(context).padding.top + 12.h,
           left: 16.w,
-          child: _circle(Icons.arrow_back_rounded, Get.back),
+          child: _circle(Icons.arrow_back_rounded, Get.back, label: 'Буцах'),
         ),
+        // GPS товч panel-ийн яг дээр: panel өндөр (алдаа, гар) өөрчлөгдсөн ч
+        // хаагдахгүй.
         Positioned(
-          right: 16.w,
-          bottom: 250.h,
-          child: _circle(
-            Iconsax.gps,
-            _locating ? null : _goToMe,
-            loading: _locating,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Padding(
+                padding: EdgeInsets.only(right: 16.w, bottom: 12.h),
+                child: _circle(
+                  Iconsax.gps,
+                  _locating ? null : _goToMe,
+                  label: 'Миний байршил',
+                  loading: _locating,
+                ),
+              ),
+              _panel(),
+            ],
           ),
         ),
-        Positioned(left: 0, right: 0, bottom: 0, child: _panel()),
       ],
     ),
   );
 
-  Widget _circle(IconData icon, VoidCallback? onTap, {bool loading = false}) =>
-      Material(
-        color: C.card,
-        shape: CircleBorder(side: const BorderSide(color: C.border)),
-        elevation: 4,
-        child: InkWell(
-          customBorder: const CircleBorder(),
-          onTap: onTap,
-          child: SizedBox(
-            width: 46.r,
-            height: 46.r,
-            child: loading
-                ? Padding(
-                    padding: EdgeInsets.all(13.r),
-                    child: const CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: C.orange,
-                    ),
-                  )
-                : Icon(icon, color: C.text, size: 22.sp),
-          ),
-        ),
-      );
+  Widget _circle(
+    IconData icon,
+    VoidCallback? onTap, {
+    bool loading = false,
+    required String label,
+  }) => Semantics(
+    button: true,
+    label: label,
+    child: _circleBody(icon, onTap, loading: loading),
+  );
+
+  Widget _circleBody(
+    IconData icon,
+    VoidCallback? onTap, {
+    bool loading = false,
+  }) => Material(
+    color: C.card,
+    shape: CircleBorder(side: const BorderSide(color: C.border)),
+    elevation: 4,
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: onTap,
+      child: SizedBox(
+        width: 46.r,
+        height: 46.r,
+        child: loading
+            ? Padding(
+                padding: EdgeInsets.all(13.r),
+                child: const CircularProgressIndicator(
+                  strokeWidth: 2.5,
+                  color: C.orange,
+                ),
+              )
+            : Icon(icon, color: C.text, size: 22.sp),
+      ),
+    ),
+  );
 
   Widget _panel() => Container(
     padding: EdgeInsets.fromLTRB(
@@ -263,16 +312,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(
-              width: 40.w,
-              height: 4.h,
-              decoration: BoxDecoration(
-                color: C.border,
-                borderRadius: BorderRadius.circular(4.r),
-              ),
-            ),
-          ),
+          Center(child: const SheetHandle()),
           SizedBox(height: 16.h),
           Text(
             'Хүргэлтийн байршил',
@@ -286,6 +326,10 @@ class _AddressMapPageState extends State<AddressMapPage> {
           SizedBox(height: 14.h),
           TextField(
             controller: _address,
+            onChanged: (_) {
+              _userEdited = true;
+              if (_emptyError) setState(() => _emptyError = false);
+            },
             maxLines: 2,
             minLines: 1,
             style: TextStyle(fontSize: 13.sp),
@@ -295,8 +339,9 @@ class _AddressMapPageState extends State<AddressMapPage> {
               prefixIcon: Icon(Iconsax.location, color: C.orange, size: 20.sp),
               filled: true,
               fillColor: C.bg,
-              enabledBorder: _border(C.border),
-              focusedBorder: _border(C.orange, 1.5),
+              enabledBorder: inputBorder(C.border),
+              focusedBorder: inputBorder(C.orange, 1.5),
+              errorText: _emptyError ? 'Хаягаа оруулна уу' : null,
             ),
           ),
           SizedBox(height: 14.h),
@@ -307,10 +352,5 @@ class _AddressMapPageState extends State<AddressMapPage> {
         ],
       ),
     ),
-  );
-
-  OutlineInputBorder _border(Color c, [double w = 1]) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(16.r),
-    borderSide: BorderSide(color: c, width: w),
   );
 }

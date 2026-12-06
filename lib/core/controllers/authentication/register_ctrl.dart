@@ -1,9 +1,11 @@
+import 'package:car_health/core/constants/roles.dart';
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/models/auth/app_role_model.dart';
-import 'package:lambda/modules/network_util.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/core/utils/network_util.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 
 class RegisterController extends GetxController {
@@ -31,7 +33,7 @@ class RegisterController extends GetxController {
   bool get isBusiness => selectedRole?.isBusiness ?? false;
 
   String get businessLabel =>
-      roleId == 5 ? 'Засварын газрын нэр' : 'Дэлгүүрийн нэр';
+      roleId == Roles.repair ? 'Засварын газрын нэр' : 'Дэлгүүрийн нэр';
 
   @override
   void onInit() {
@@ -45,9 +47,9 @@ class RegisterController extends GetxController {
     update();
     final res = await ApiCache.get(_http, '/api/auth/role');
     if (res is Map && res['status'] == true) {
-      roles = [for (final r in res['data'] as List) AppRole.fromJson(r as Map)];
+      roles = jsonList(res['data'], AppRole.fromJson);
       // Нэг л сонголттой бол өөрөө сонгоно; өөрөөр хэрэглэгчийн эрхийг анхдагчаар сонгоно.
-      roleId ??= roles.where((r) => r.id == 2).firstOrNull?.id;
+      roleId ??= roles.where((r) => r.id == Roles.user).firstOrNull?.id;
     } else {
       rolesFailed = true;
     }
@@ -75,23 +77,6 @@ class RegisterController extends GetxController {
     update();
   }
 
-  String? validateName(String? v) =>
-      (v == null || v.trim().isEmpty) ? 'Нэрээ оруулна уу' : null;
-
-  String? validatePhone(String? v) {
-    if (v == null || v.trim().isEmpty) return 'Утасны дугаараа оруулна уу';
-    if (!RegExp(r'^\d{8}$').hasMatch(v.trim())) {
-      return 'Утасны дугаар 8 оронтой байх ёстой';
-    }
-    return null;
-  }
-
-  String? validatePassword(String? v) {
-    if (v == null || v.isEmpty) return 'Нууц үгээ оруулна уу';
-    if (v.length < 4) return 'Нууц үг дор хаяж 4 тэмдэгттэй байх ёстой';
-    return null;
-  }
-
   String? validateConfirm(String? v) =>
       v != password.text ? 'Нууц үг таарахгүй байна' : null;
 
@@ -112,34 +97,45 @@ class RegisterController extends GetxController {
     if (!ok || !agreed) return;
     loading = true;
     update();
-    showLoading();
-    final res = await _http.postNotShowError('/api/auth/register', {
-      'name': name.text.trim(),
-      'phone': phone.text.trim(),
-      'password': password.text,
-      'role': roleId,
-      if (isBusiness) 'shop_name': shopName.text.trim(),
-    });
-    hideLoading();
+    final res = await runWithLoading(
+      () => _http.postNotShowError('/api/auth/register', {
+        'name': name.text.trim(),
+        'phone': phone.text.trim(),
+        'password': password.text,
+        'role': roleId,
+        if (isBusiness) 'shop_name': shopName.text.trim(),
+      }),
+    );
     loading = false;
     update();
     if (res is! Map || res['status'] != true) {
-      debugPrint('${runtimeType} алдаа: $res');
+      debugPrint('$runtimeType алдаа: ${apiMsg(res)}');
       await showResultDialog(
         success: false,
         title: 'Алдаа гарлаа',
         // Backend-ийн мессеж (жишээ нь "Энэ дугаар бүртгэлтэй байна!") байвал доор нь харуулна.
-        message: res is Map && '${res['msg'] ?? ''}'.isNotEmpty
-            ? '${res['msg']}'
-            : null,
+        message: apiMsg(res),
       );
       return;
     }
-    await appController.loginFromApi(Map<String, dynamic>.from(res));
+    final route = await runWithLoading(() => appController.signIn(res))
+        .catchError((Object e) {
+          debugPrint('$runtimeType алдаа: $e');
+          return null;
+        });
+    if (route == null) {
+      // Бүртгэл үүссэн ч энэ эрхээр апп-д нэвтрэх боломжгүй.
+      await showResultDialog(
+        success: false,
+        title: 'Алдаа гарлаа',
+        message: 'Энэ эрхээр апп-д нэвтрэх боломжгүй',
+      );
+      return;
+    }
     await showResultDialog(
       success: true,
       title: '${res['msg'] ?? 'Амжилттай бүртгүүллээ'}',
-      onClose: () => Get.offAllNamed(appController.homeRoute ?? '/main'),
+      onClose: () => Get.offAllNamed(route),
     );
   }
 

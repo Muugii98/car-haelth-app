@@ -1,7 +1,8 @@
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/models/offer/offer_model.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Хүсэлтэд ирсэн саналууд (backend: /api/request/offers).
 /// Arguments: {id: хүсэлтийн id, title, car}.
@@ -9,7 +10,7 @@ class OffersController extends GetxController {
   final NetworkUtil _http = Get.find();
 
   final Map args = Get.arguments is Map ? Get.arguments as Map : const {};
-  late final int requestId = (args['id'] as num?)?.toInt() ?? 0;
+  late final int requestId = toInt(args['id']);
   late final String title = '${args['title'] ?? ''}';
   late final String car = '${args['car'] ?? ''}';
 
@@ -33,10 +34,8 @@ class OffersController extends GetxController {
       params: {'request_id': requestId},
     );
     if (res is Map && res['status'] == true) {
-      final data = res['data'] as Map;
-      offers = [
-        for (final o in data['offers'] as List) Offer.fromJson(o as Map),
-      ];
+      final data = jsonMap(res['data']);
+      offers = [...jsonList(data['offers'], Offer.fromJson)];
       failed = false;
     } else {
       failed = true;
@@ -61,6 +60,10 @@ class OffersController extends GetxController {
 
   // ---- Харьцуулах (3 хүртэл санал) ----
   static const maxCompare = 3;
+
+  /// Харьцуулах сонголт өөрчлөгдөхөд зөвхөн энэ id-тай хэсгүүд дахин зурагдана.
+  static const compareId = 'compare';
+
   final compareIds = <int>{};
 
   bool isCompared(Offer o) => compareIds.contains(o.id);
@@ -73,12 +76,12 @@ class OffersController extends GetxController {
       }
       compareIds.add(o.id);
     }
-    update();
+    update([compareId]);
   }
 
   void clearCompare() {
     compareIds.clear();
-    update();
+    update([compareId]);
   }
 
   List<Offer> get compared => [

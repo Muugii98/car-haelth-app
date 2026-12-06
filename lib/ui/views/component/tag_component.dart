@@ -1,5 +1,5 @@
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 class Tag extends StatelessWidget {
@@ -11,11 +11,13 @@ class Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
     decoration: BoxDecoration(
-      color: accent ? C.orangeDark : const Color(0xFF2A2A2A),
+      color: accent ? C.orangeDark : C.surface2,
       borderRadius: BorderRadius.circular(10.r),
     ),
     child: Text(
       label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
       style: TextStyle(
         fontSize: 12.sp,
         fontWeight: FontWeight.w600,

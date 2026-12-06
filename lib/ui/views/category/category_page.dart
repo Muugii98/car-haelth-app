@@ -5,7 +5,8 @@ import 'package:car_health/core/controllers/category/category_ctrl.dart';
 import 'package:car_health/core/models/category/category_model.dart';
 import 'package:car_health/ui/views/component/chip_component.dart';
 import 'package:car_health/ui/views/component/search_field.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -62,6 +63,13 @@ class CategoryPage extends GetView<CategoryController> {
           SizedBox(height: 18.h),
           if (controller.loading)
             const CategoryGridSkeleton()
+          else if (controller.failed &&
+              !controller.searching &&
+              controller.shownCategories.isEmpty)
+            LoadError(
+              onRetry: () => controller.load(force: true),
+              message: 'Ангилал ачаалж чадсангүй',
+            )
           else if (controller.shownCategories.isEmpty &&
               controller.foundParts.isEmpty)
             Padding(
@@ -70,8 +78,6 @@ class CategoryPage extends GetView<CategoryController> {
                 child: Text(
                   controller.searching
                       ? 'Хайлтад тохирох ангилал, сэлбэг олдсонгүй'
-                      : controller.failed
-                      ? 'Ангилал ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
                       : 'Ангилал алга',
                   textAlign: TextAlign.center,
                   style: TextStyle(color: C.muted, fontSize: 13.sp),
@@ -127,7 +133,7 @@ class CategoryPage extends GetView<CategoryController> {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [Color(0xFF1C1C1C), Color(0xFF121212)],
+            colors: [C.surface3, Color(0xFF121212)],
           ),
         ),
         child: InkWell(
@@ -143,11 +149,7 @@ class CategoryPage extends GetView<CategoryController> {
                   height: 50.r,
                   decoration: BoxDecoration(
                     borderRadius: BorderRadius.circular(18.r),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: [Color(0xFF4A2A1A), Color(0xFF2E1A10)],
-                    ),
+                    gradient: C.warmGradient,
                     border: Border.all(color: C.orange.withValues(alpha: .28)),
                     boxShadow: [
                       BoxShadow(

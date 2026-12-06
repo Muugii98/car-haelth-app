@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/time_ago.dart';
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/reminder/reminders_ctrl.dart';
 import 'package:car_health/core/models/reminder/reminder_model.dart';
@@ -5,7 +7,7 @@ import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/dashed_button.dart';
 import 'package:car_health/ui/views/reminder/add_reminder_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -14,14 +16,7 @@ import 'package:iconsax/iconsax.dart';
 class RemindersPage extends GetView<RemindersController> {
   const RemindersPage({super.key});
 
-  void _add() => Get.bottomSheet(
-    AddReminderSheet(controller),
-    isScrollControlled: true,
-    backgroundColor: C.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-    ),
-  );
+  void _add() => AppSheet.show(AddReminderSheet(controller));
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -70,7 +65,7 @@ class RemindersPage extends GetView<RemindersController> {
 
   Widget _card(Reminder r) {
     final (label, color) = r.overdue
-        ? ('${-r.daysLeft} хоног хэтэрсэн', const Color(0xFFFF5C5C))
+        ? ('${-r.daysLeft} хоног хэтэрсэн', C.danger)
         : r.daysLeft == 0
         ? ('Өнөөдөр', C.orange)
         : r.soon
@@ -119,6 +114,7 @@ class RemindersPage extends GetView<RemindersController> {
             ),
           ),
           IconButton(
+            tooltip: 'Устгах',
             onPressed: () => controller.remove(r),
             icon: Icon(Iconsax.trash, color: C.muted, size: 20.sp),
           ),

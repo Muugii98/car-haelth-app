@@ -1,9 +1,17 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart' show debugPrint;
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/core/constants/roles.dart';
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/utils/api_cache.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/core/utils/upload.dart';
 
 import 'dart:convert';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -18,7 +26,9 @@ class AppController extends GetxController {
   int balance = 0;
   int bonus = 0;
   static const bonusPercent = 1;
-  String requestTitle = 'Урд гэрэл, баруун тал';
+
+  /// Сүүлд илгээсэн хүсэлтийн гарчиг (төлбөрийн хуудсанд харагдана).
+  String requestTitle = '';
 
   String userName = '';
   String? avatarPath;
@@ -37,15 +47,15 @@ class AppController extends GetxController {
   String shopContactPhone = '';
   String? shopLogoPath;
 
-  // ---- Эрх (roles хүснэгтийн id): 2 = хэрэглэгч, 3 = дэлгүүр, 5 = засварын газар ----
-  static const roleUser = 2;
-  static const roleShop = 3;
-  static const roleRepair = 5;
+  // ---- Эрх: [Roles]-ийн товчлол ----
+  static const roleUser = Roles.user;
+  static const roleShop = Roles.shop;
+  static const roleRepair = Roles.repair;
 
   int role = roleUser;
 
   /// Дэлгүүр эсвэл засварын газар (`shops` хүснэгтэд бүртгэлтэй бизнес).
-  bool get isShop => role == roleShop || role == roleRepair;
+  bool get isShop => Roles.isBusiness(role);
   bool get isRepair => role == roleRepair;
 
   /// Эрхэд тохирох үндсэн дэлгэц. Апп-д нэвтрэх эрхгүй бол null.
@@ -73,30 +83,75 @@ class AppController extends GetxController {
   /// Backend-ийн {data, token} хариугаар нэвтэрнэ.
   Future<void> loginFromApi(Map<String, dynamic> res) async {
     await ApiCache.clear(); // өмнөх хэрэглэгчийн кэшийг цэвэрлэнэ
-    final u = (res['data'] ?? {}) as Map;
-    await _setToken(res['token'] as String?);
-    await _saveSession(res);
+    final u = res['data'] is Map ? res['data'] as Map : const {};
+    await _setToken(strOrNull(res['token']));
+    await _saveSession(u);
     applyUser(u);
   }
 
+  /// Login/register-ийн амжилттай хариугаар нэвтэрч, эрхэд тохирох нүүр
+  /// дэлгэцийг буцаана. Апп-д нэвтрэх эрхгүй (үл мэдэгдэх role) бол session-ийг
+  /// цэвэрлээд null буцаана.
+  Future<String?> signIn(Map res) async {
+    await loginFromApi(Map<String, dynamic>.from(res));
+    final route = homeRoute;
+    if (route == null) await logout();
+    return route;
+  }
+
   /// Профайл хадгалсны дараах шинэ `data`-г session-д хадгалж, төлөвийг шинэчилнэ.
+  /// Профайл (хэрэглэгч эсвэл дэлгүүр) шинэчилнэ: [image] локал файл бол эхлээд
+  /// upload хийж, URL-ийг [body]-д өгөөд `/api/profile/update` руу илгээнэ.
+  /// Амжилттай бол session хадгалж, хуудсыг хаагаад амжилтын dialog; үгүй бол
+  /// алдааны dialog. Loading алдаа гарсан ч хаагдана.
+  Future<void> updateProfile({
+    String? image,
+    required Map<String, dynamic> Function(String image) body,
+  }) async {
+    Map? res;
+    try {
+      res = await runWithLoading(() async {
+        var url = image;
+        if (url != null && !isRemote(url)) {
+          url = await uploadImage(url);
+          if (url == null) return null;
+        }
+        final r = await _http.postNotShowError(
+          '/api/profile/update',
+          body(url ?? ''),
+        );
+        if (r is! Map || r['status'] != true || r['data'] is! Map) return null;
+        await saveUserFromApi(r['data'] as Map);
+        return r;
+      });
+    } catch (e) {
+      debugPrint('updateProfile алдаа: $e');
+    }
+    if (res == null) {
+      await showResultDialog(success: false, title: 'Алдаа гарлаа');
+      return;
+    }
+    Get.back();
+    await showResultDialog(
+      success: true,
+      title: '${res['msg'] ?? 'Амжилттай хадгаллаа'}',
+    );
+  }
+
   Future<void> saveUserFromApi(Map u) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_sessionKey);
-    final old = raw == null ? <String, dynamic>{} : jsonDecode(raw) as Map;
-    await _saveSession({'data': u, 'token': old['token']});
+    await _saveSession(u);
     applyUser(u);
   }
 
   /// Backend-ийн `data` (хэрэглэгч + дэлгүүр)-ээр төлвийг шинэчилнэ.
   void applyUser(Map u) {
-    final shop = u['shop'] as Map?;
-    role = (u['role'] as num?)?.toInt() ?? roleUser;
+    final shop = mapOrNull(u['shop']);
+    role = toIntOrNull(u['role']) ?? roleUser;
     login(
       phone: '${u['phone'] ?? ''}',
-      name: u['name'] as String?,
-      shop: shop?['name'] as String?,
-      address: shop?['address'] as String?,
+      name: strOrNull(u['name']),
+      shop: strOrNull(shop?['name']),
+      address: strOrNull(shop?['address']),
     );
     avatarPath = _nonEmpty(u['avatar']);
     shopLogoPath = _nonEmpty(shop?['logo']);
@@ -124,22 +179,28 @@ class AppController extends GetxController {
   Future<void> _onUnauthorized() async {
     if (!loggedIn || _expiring) return;
     _expiring = true;
-    logout();
-    Get.offAllNamed('/login');
-    Get.snackbar('Нэвтрэх', 'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү');
-    _expiring = false;
+    try {
+      await logout();
+      unawaited(Get.offAllNamed('/login'));
+      Get.snackbar(
+        'Нэвтрэх',
+        'Нэвтрэх хугацаа дууссан байна. Дахин нэвтэрнэ үү',
+      );
+    } finally {
+      _expiring = false;
+    }
   }
 
   static const _sessionKey = 'session';
 
   /// NetworkUtil дуудлага бүрд secure storage-ийн `jwt`-г Bearer болгон хавсаргана.
-  Future<void> _setToken(String? token) => (token == null || token.isEmpty)
-      ? _storage.delete(key: 'jwt')
-      : _storage.write(key: 'jwt', value: token);
+  /// Token зөвхөн secure storage-д хадгалагдана (SharedPreferences-д биш).
+  Future<void> _setToken(String? token) => _http.setToken(token);
 
-  Future<void> _saveSession(Map<String, dynamic> res) async {
+  /// Зөвхөн хэрэглэгчийн `data`-г (token-гүй) SharedPreferences-д хадгална.
+  Future<void> _saveSession(Map u) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_sessionKey, jsonEncode(res));
+    await prefs.setString(_sessionKey, jsonEncode({'data': u}));
   }
 
   /// Хадгалсан session-оор автоматаар нэвтэрнэ. Нэвтэрсэн бол эрхийг ('/main' эсвэл
@@ -150,22 +211,42 @@ class AppController extends GetxController {
     final raw = prefs.getString(_sessionKey);
     if (raw == null) return null;
     try {
-      var res = jsonDecode(raw) as Map<String, dynamic>;
-      await _setToken(res['token'] as String?);
-      final fresh = await _http.getNotShowError('/api/auth/me');
-      if (fresh is Map<String, dynamic>) {
-        if (fresh['status'] == true) {
-          res = {'data': fresh['data'], 'token': res['token']};
-          await _saveSession(res);
-        } else if (fresh['status'] == false) {
-          // token хүчингүй / хугацаа дууссан
+      final saved = jsonDecode(raw);
+      if (saved is! Map) throw const FormatException('session');
+      var u = saved['data'] is Map ? saved['data'] as Map : const {};
+
+      // Хуучин хувилбар token-ийг prefs-д хадгалдаг байсан: secure storage руу
+      // шилжүүлээд prefs-ээс устгана.
+      final legacyToken = saved['token'];
+      if (legacyToken is String && legacyToken.isNotEmpty) {
+        await _setToken(legacyToken);
+        await _saveSession(u);
+      }
+      final token = await _storage.read(key: 'jwt');
+      if (token == null || token.isEmpty) {
+        await _clearSession();
+        return null;
+      }
+
+      final me = await _http.getWithStatus('/api/auth/me');
+      final code = me.code;
+      final fresh = me.data;
+      if (code == 401 || code == 403) {
+        // token хүчингүй / хугацаа дууссан
+        await _clearSession();
+        return null;
+      }
+      if (code != null && code < 500) {
+        if (fresh is Map && fresh['status'] == true && fresh['data'] is Map) {
+          u = fresh['data'] as Map;
+          await _saveSession(u);
+        } else if (fresh is Map && fresh['status'] == false) {
           await _clearSession();
           return null;
         }
-        // бусад (сервер 5xx гэх мэт): хадгалсан өгөгдлөөр үргэлжилнэ
       }
-      // fresh == null → сүлжээ байхгүй: хадгалсан өгөгдлөөр үргэлжилнэ
-      final u = (res['data'] ?? {}) as Map;
+      // Сүлжээ байхгүй (code == null) эсвэл сервер 5xx: хадгалсан өгөгдлөөр
+      // үргэлжилнэ.
       applyUser(u);
       // Эрхэд тохирох дэлгэц (apps-д нэвтрэх эрхгүй бол сессийг цэвэрлэнэ)
       final route = homeRoute;
@@ -191,9 +272,24 @@ class AppController extends GetxController {
     update();
   }
 
-  void logout() {
-    ApiCache.clear();
-    _clearSession();
+  /// "Гарах уу?" гэж асуугаад зөвшөөрвөл гарч login руу шилжинэ (профайл,
+  /// дэлгүүрийн самбар хоёулаа ашиглана).
+  Future<void> confirmLogout() async {
+    final sure = await confirmDialog(
+      title: 'Гарах уу?',
+      message: 'Дахин нэвтрэхдээ утас, нууц үгээ оруулна.',
+      confirmLabel: 'Гарах',
+      danger: true,
+    );
+    if (!sure) return;
+    await logout();
+    unawaited(Get.offAllNamed('/login'));
+  }
+
+  /// Session, token, кэшийг цэвэрлэнэ. Төлөвийг шууд хоосолж, дискийн цэвэрлэгээг
+  /// хүлээнэ (дуудагч `await` хийж болно).
+  Future<void> logout() async {
+    final pending = Future.wait([ApiCache.clear(), _clearSession()]);
     phone = '';
     userName = '';
     avatarPath = null;
@@ -206,6 +302,15 @@ class AppController extends GetxController {
     shopLogoPath = null;
     balance = 0;
     bonus = 0;
+    requestTitle = '';
+    if (Get.isRegistered<CarService>()) CarService.to.reset();
     update();
+    try {
+      await pending;
+    } catch (e) {
+      // Диск цэвэрлэхэд алдаа гарсан ч санах ойн төлөв аль хэдийн хоосон тул
+      // гаралтыг (login руу шилжих) зогсоохгүй.
+      debugPrint('logout цэвэрлэгээний алдаа: $e');
+    }
   }
 }

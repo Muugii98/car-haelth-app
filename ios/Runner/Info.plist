@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Auto Selbeg</string>
+	<string>Car Health</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>car_health</string>
+	<string>Car Health</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -40,11 +40,11 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>Дэлгүүрийн лого авахын тулд камер ашиглана.</string>
+	<string>Сэлбэгийн хүсэлт, барааны зураг, профайл болон дэлгүүрийн лого авахын тулд камер ашиглана.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>Хүргэлтийн хаягаа газрын зургаас сонгохын тулд таны байршил хэрэгтэй.</string>
+	<string>Хүргэлтийн хаяг эсвэл дэлгүүрийн байршлыг газрын зургаас сонгоход таны байршлыг ашиглана.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Дэлгүүрийн лого сонгохын тулд зургийн санд хандана.</string>
+	<string>Сэлбэгийн хүсэлт, барааны зураг, профайл болон дэлгүүрийн логог зургийн сангаас сонгоход ашиглана.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -75,8 +75,6 @@
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>

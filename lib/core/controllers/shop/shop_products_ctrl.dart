@@ -1,13 +1,13 @@
+import 'package:car_health/core/utils/image_pick.dart';
 import 'package:car_health/core/utils/api_cache.dart';
-import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/shop/product_model.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/core/utils/upload.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Дэлгүүрийн барааны жагсаалт (backend: /api/shop/products, /api/shop/product/*).
 class ShopProductsController extends GetxController {
@@ -44,18 +44,10 @@ class ShopProductsController extends GetxController {
   }
 
   Future<void> pickPhoto(ImageSource source) async {
-    try {
-      final f = await ImagePicker().pickImage(
-        source: source,
-        maxWidth: 1280,
-        imageQuality: 80,
-      );
-      if (f == null) return;
-      photos.add(f.path);
-      update();
-    } catch (_) {
-      Get.snackbar('Зураг', 'Зураг сонгож чадсангүй');
-    }
+    final path = await pickImagePath(source);
+    if (path == null) return;
+    photos.add(path);
+    update();
   }
 
   void removePhoto(int i) {
@@ -69,26 +61,36 @@ class ShopProductsController extends GetxController {
       c.clear();
     }
     photos.clear();
+    nameError = priceError = null;
   }
 
   bool _saving = false;
+
+  /// Талбаруудын доор харагдах алдаа (snackbar биш).
+  String? nameError;
+  String? priceError;
+
+  /// Талбарт бичихэд тухайн алдааг арилгана.
+  void clearError() {
+    if (nameError == null && priceError == null) return;
+    nameError = priceError = null;
+    update();
+  }
 
   Future<void> add() async {
     if (_saving) return;
     final n = name.text.trim();
     final p = parseMoney(price.text);
-    if (n.isEmpty || p <= 0) {
-      Get.snackbar('Бараа нэмэх', 'Нэр болон үнээ оруулна уу');
+    nameError = n.isEmpty ? 'Нэрээ оруулна уу' : null;
+    priceError = p <= 0 ? 'Үнээ оруулна уу' : null;
+    if (nameError != null || priceError != null) {
+      update();
       return;
     }
     _saving = true;
     showLoading();
-    final urls = <String>[];
-    for (final path in photos) {
-      final url = await uploadImage(path);
-      if (url == null) return _fail('Зураг байршуулж чадсангүй');
-      urls.add(url);
-    }
+    final urls = await uploadAll(photos);
+    if (urls == null) return _fail('Зураг байршуулж чадсангүй');
     final res = await _http.postNotShowError('/api/shop/product/save', {
       'name': n,
       'car_label': car.text.trim(),
@@ -119,32 +121,18 @@ class ShopProductsController extends GetxController {
   }
 
   Future<void> remove(Product p) async {
-    final sure = await Get.dialog<bool>(
-      AlertDialog(
-        backgroundColor: C.card,
-        title: const Text('Бараа устгах уу?'),
-        content: Text(p.name, style: const TextStyle(color: C.muted)),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: const Text('Болих', style: TextStyle(color: C.muted)),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: true),
-            child: const Text(
-              'Устгах',
-              style: TextStyle(color: Color(0xFFFF5C5C)),
-            ),
-          ),
-        ],
+    final sure = await confirmDialog(
+      title: 'Бараа устгах уу?',
+      message: p.name,
+      confirmLabel: 'Устгах',
+      danger: true,
+    );
+    if (!sure) return;
+    final list = await runWithLoading(
+      () async => Product.listFrom(
+        await _http.postNotShowError('/api/shop/product/delete', {'id': p.id}),
       ),
     );
-    if (sure != true) return;
-    showLoading();
-    final list = Product.listFrom(
-      await _http.postNotShowError('/api/shop/product/delete', {'id': p.id}),
-    );
-    hideLoading();
     if (list == null) {
       await showResultDialog(success: false, title: 'Алдаа гарлаа');
       return;

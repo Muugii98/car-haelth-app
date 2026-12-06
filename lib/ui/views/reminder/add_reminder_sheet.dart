@@ -1,14 +1,11 @@
+import 'package:car_health/core/utils/time_ago.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/reminder/reminders_ctrl.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/chip_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
-
-String formatDate(DateTime d) =>
-    '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
 /// Сануулга нэмэх sheet: төрөл (эсвэл өөрөө бичих) + дуусах огноо.
 class AddReminderSheet extends StatefulWidget {
@@ -24,6 +21,12 @@ class _AddReminderSheetState extends State<AddReminderSheet> {
   final _custom = TextEditingController();
   int _type = 0;
   DateTime? _due;
+
+  /// "Хадгалах" дарсны дараа дутуу талбарыг улаанаар тэмдэглэнэ.
+  bool _tried = false;
+
+  /// Давхар дарахад 2 сануулга үүсэж, доорх хуудас ч хаагдахаас сэргийлнэ.
+  bool _saving = false;
 
   bool get _isOther => _type == RemindersController.presets.length - 1;
 
@@ -57,9 +60,23 @@ class _AddReminderSheetState extends State<AddReminderSheet> {
   }
 
   Future<void> _save() async {
-    if (_title.isEmpty || _due == null) return;
-    await widget.ctrl.add(_title, _due!, car: widget.car);
-    Get.back();
+    if (_saving) return;
+    if (_title.isEmpty || _due == null) {
+      setState(() => _tried = true);
+      return;
+    }
+    setState(() => _saving = true);
+    try {
+      await widget.ctrl.add(_title, _due!, car: widget.car);
+    } catch (e) {
+      // Дискэнд хадгалж чадаагүй ч жагсаалтад нэмэгдсэн; sheet-ийг хаана.
+      debugPrint('Сануулга хадгалах алдаа: $e');
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+    // Get.back() биш: хэрэглэгч энэ хооронд sheet-ийг хаасан бол доорх
+    // хуудсыг хаахгүйн тулд зөвхөн энэ sheet-ийн route-ийг хаана.
+    if (mounted) Navigator.of(context).pop();
   }
 
   @override
@@ -71,71 +88,90 @@ class _AddReminderSheetState extends State<AddReminderSheet> {
       MediaQuery.of(context).viewInsets.bottom + 20.h,
     ),
     child: SafeArea(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Сануулга нэмэх',
-            style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800),
-          ),
-          SizedBox(height: 16.h),
-          Wrap(
-            spacing: 10.w,
-            runSpacing: 10.h,
-            children: [
-              for (final (i, t) in RemindersController.presets.indexed)
-                Chip2(
-                  t,
-                  selected: _type == i,
-                  onTap: () => setState(() => _type = i),
+      // Жижиг дэлгэцэнд гар нээлттэй үед багтахгүй бол гүйлгэнэ.
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Сануулга нэмэх',
+              style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800),
+            ),
+            SizedBox(height: 16.h),
+            Wrap(
+              spacing: 10.w,
+              runSpacing: 10.h,
+              children: [
+                for (final (i, t) in RemindersController.presets.indexed)
+                  Chip2(
+                    t,
+                    selected: _type == i,
+                    onTap: () => setState(() => _type = i),
+                  ),
+              ],
+            ),
+            if (_isOther) ...[
+              SizedBox(height: 14.h),
+              TextField(
+                controller: _custom,
+                onChanged: (_) => setState(() {}),
+                decoration: InputDecoration(
+                  hintText: 'Сануулгын нэр',
+                  errorText: _tried && _title.isEmpty
+                      ? 'Сануулгын нэрээ бичнэ үү'
+                      : null,
                 ),
+              ),
             ],
-          ),
-          if (_isOther) ...[
-            SizedBox(height: 14.h),
-            TextField(
-              controller: _custom,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'Сануулгын нэр'),
+            SizedBox(height: 16.h),
+            GestureDetector(
+              onTap: _pickDate,
+              child: Container(
+                height: 48.h,
+                padding: EdgeInsets.symmetric(horizontal: 14.w),
+                decoration: BoxDecoration(
+                  color: C.bg,
+                  borderRadius: BorderRadius.circular(14.r),
+                  border: Border.all(
+                    color: _tried && _due == null ? C.danger : C.border,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Iconsax.calendar_1, color: C.orange, size: 18.sp),
+                    SizedBox(width: 10.w),
+                    Text(
+                      _due == null ? 'Дуусах огноо сонгох' : formatDate(_due!),
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        color: _due == null ? C.muted : C.text,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            if (_tried && _due == null)
+              Padding(
+                padding: EdgeInsets.only(top: 6.h, left: 4.w),
+                child: Text(
+                  'Дуусах огноогоо сонгоно уу',
+                  style: TextStyle(color: C.danger, fontSize: 11.sp),
+                ),
+              ),
+            SizedBox(height: 18.h),
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton(
+                'Хадгалах',
+                height: 48.h,
+                loading: _saving,
+                onPressed: _save,
+              ),
             ),
           ],
-          SizedBox(height: 16.h),
-          GestureDetector(
-            onTap: _pickDate,
-            child: Container(
-              height: 48.h,
-              padding: EdgeInsets.symmetric(horizontal: 14.w),
-              decoration: BoxDecoration(
-                color: C.bg,
-                borderRadius: BorderRadius.circular(14.r),
-                border: Border.all(color: C.border),
-              ),
-              child: Row(
-                children: [
-                  Icon(Iconsax.calendar_1, color: C.orange, size: 18.sp),
-                  SizedBox(width: 10.w),
-                  Text(
-                    _due == null ? 'Дуусах огноо сонгох' : formatDate(_due!),
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      color: _due == null ? C.muted : C.text,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          SizedBox(height: 18.h),
-          SizedBox(
-            width: double.infinity,
-            child: PrimaryButton(
-              'Хадгалах',
-              height: 48.h,
-              onPressed: _title.isEmpty || _due == null ? null : _save,
-            ),
-          ),
-        ],
+        ),
       ),
     ),
   );

@@ -1,13 +1,13 @@
+import 'package:car_health/core/utils/launch.dart';
+import 'package:car_health/core/utils/time_ago.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/order/order_model.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 class ActiveOrderCard extends StatelessWidget {
   final Order order;
@@ -20,18 +20,9 @@ class ActiveOrderCard extends StatelessWidget {
     'Хүлээн авсан',
   ];
 
-  Future<void> _call() async {
-    if (order.shopPhone.isEmpty) {
-      Get.snackbar('Холбогдох', 'Дэлгүүрийн утасны дугаар олдсонгүй');
-      return;
-    }
-    await launchUrl(Uri(scheme: 'tel', path: order.shopPhone));
-  }
+  Future<void> _call() => callPhone(order.shopPhone);
 
-  String _when(DateTime? t) => t == null
-      ? ''
-      : '${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-            '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
+  String _when(DateTime? t) => t == null ? '' : formatShortDateTime(t);
 
   @override
   Widget build(BuildContext context) {
@@ -78,7 +69,7 @@ class ActiveOrderCard extends StatelessWidget {
               child: Text(
                 'Захиалга цуцлагдсан',
                 style: TextStyle(
-                  color: const Color(0xFFFF5C5C),
+                  color: C.danger,
                   fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                 ),
@@ -163,7 +154,7 @@ class ActiveOrderCard extends StatelessWidget {
       border: Border.all(color: state == 0 ? C.border : C.orange, width: 2.5),
     ),
     child: state == 2
-        ? Icon(Iconsax.tick_circle, size: 17.sp, color: Colors.black)
+        ? Icon(Iconsax.tick_circle, size: 17.sp, color: C.onBrand)
         : state == 1
         ? Center(
             child: Container(

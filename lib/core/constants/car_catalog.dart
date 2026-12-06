@@ -1,7 +1,8 @@
+import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/models/car/car_catalog_model.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 
 /// Машины каталог: үйлдвэрлэгч → загвар → үе. Backend-ээс (`/api/car/catalog`) ачаална.
 var carCatalog = <CarMake>[];
@@ -16,9 +17,7 @@ Future<bool> loadCarCatalog({bool force = false}) async {
     force: force,
   );
   if (res is! Map || res['status'] != true) return false;
-  carCatalog = [
-    for (final m in res['data'] as List) CarMake.fromJson(m as Map),
-  ];
+  carCatalog = [...jsonList(res['data'], CarMake.fromJson)];
   return carCatalog.isNotEmpty;
 }
 

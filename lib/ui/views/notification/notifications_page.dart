@@ -4,7 +4,8 @@ import 'package:car_health/core/controllers/notifications_ctrl.dart';
 import 'package:car_health/core/models/notification_model.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -43,14 +44,17 @@ class NotificationsPage extends GetView<NotificationsController> {
                   ),
                 ),
               SizedBox(height: 12.h),
-              if (controller.items.isEmpty)
+              if (controller.items.isEmpty && controller.failed)
+                LoadError(
+                  onRetry: controller.load,
+                  message: 'Мэдэгдэл ачаалж чадсангүй',
+                )
+              else if (controller.items.isEmpty)
                 Padding(
                   padding: EdgeInsets.only(top: 50.h),
                   child: Center(
                     child: Text(
-                      controller.failed
-                          ? 'Мэдэгдэл ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                          : 'Мэдэгдэл алга',
+                      'Мэдэгдэл алга',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: C.muted, fontSize: 13.sp),
                     ),

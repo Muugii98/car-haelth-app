@@ -1,5 +1,5 @@
 import 'package:car_health/core/constants/values.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 
 /// Агуулгын дээгүүр хөвөх үндсэн товч. Доод талд дэвсгэртэй зурвас байхгүй,

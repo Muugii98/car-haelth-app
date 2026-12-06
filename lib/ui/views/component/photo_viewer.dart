@@ -1,5 +1,5 @@
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -23,6 +23,9 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
   late final _page = PageController(initialPage: widget.initial);
   late int _index = widget.initial;
 
+  /// Томруулсан үед PageView хуудас эргүүлэхгүй: хажуу тийш чирэхэд зураг гүйнэ.
+  bool _zoomed = false;
+
   @override
   void dispose() {
     _page.dispose();
@@ -36,18 +39,14 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
       children: [
         PageView.builder(
           controller: _page,
+          physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
           itemCount: widget.photos.length,
           onPageChanged: (i) => setState(() => _index = i),
-          itemBuilder: (_, i) => InteractiveViewer(
-            minScale: 1,
-            maxScale: 5,
-            child: Center(
-              child: PhotoImage(
-                widget.photos[i],
-                width: double.infinity,
-                fit: BoxFit.contain,
-              ),
-            ),
+          itemBuilder: (_, i) => _ZoomablePhoto(
+            widget.photos[i],
+            onZoomChanged: (z) {
+              if (z != _zoomed) setState(() => _zoomed = z);
+            },
           ),
         ),
         Positioned(
@@ -57,6 +56,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
             color: Colors.black54,
             shape: const CircleBorder(),
             child: IconButton(
+              tooltip: 'Хаах',
               icon: const Icon(Icons.close_rounded, color: Colors.white),
               onPressed: Get.back,
             ),
@@ -79,6 +79,64 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
             ),
           ),
       ],
+    ),
+  );
+}
+
+/// Нэг зураг: хуруугаар эсвэл давхар товшиж томруулна, томруулсан үед чирж гүйлгэнэ.
+class _ZoomablePhoto extends StatefulWidget {
+  final String path;
+  final ValueChanged<bool> onZoomChanged;
+  const _ZoomablePhoto(this.path, {required this.onZoomChanged});
+
+  @override
+  State<_ZoomablePhoto> createState() => _ZoomablePhotoState();
+}
+
+class _ZoomablePhotoState extends State<_ZoomablePhoto> {
+  final _ctrl = TransformationController();
+  TapDownDetails? _tap;
+
+  bool get _zoomed => _ctrl.value.getMaxScaleOnAxis() > 1.01;
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _notify() => widget.onZoomChanged(_zoomed);
+
+  /// Давхар товшилт: томруулсан бол буцаана, үгүй бол товшсон цэгт 2.5 дахин.
+  void _toggleZoom() {
+    if (_zoomed) {
+      _ctrl.value = Matrix4.identity();
+    } else {
+      final p = _tap?.localPosition ?? Offset.zero;
+      const s = 2.5;
+      _ctrl.value = Matrix4.identity()
+        ..translateByDouble(-p.dx * (s - 1), -p.dy * (s - 1), 0, 1)
+        ..scaleByDouble(s, s, 1, 1);
+    }
+    _notify();
+  }
+
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    onDoubleTapDown: (d) => _tap = d,
+    onDoubleTap: _toggleZoom,
+    child: InteractiveViewer(
+      transformationController: _ctrl,
+      minScale: 1,
+      maxScale: 5,
+      onInteractionEnd: (_) => _notify(),
+      child: Center(
+        child: PhotoImage(
+          widget.path,
+          width: double.infinity,
+          fit: BoxFit.contain,
+        ),
+      ),
     ),
   );
 }

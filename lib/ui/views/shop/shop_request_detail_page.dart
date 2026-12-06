@@ -1,3 +1,5 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
+import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/shop/shop_dashboard_ctrl.dart';
 import 'package:car_health/core/models/request/shop_request_model.dart';
@@ -8,7 +10,8 @@ import 'package:car_health/ui/views/component/photo_image.dart';
 import 'package:car_health/ui/views/component/photo_viewer.dart';
 import 'package:car_health/ui/views/component/tag_component.dart';
 import 'package:car_health/ui/views/shop/offer_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/info_row.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -17,15 +20,14 @@ import 'package:iconsax/iconsax.dart';
 class ShopRequestDetailPage extends GetView<ShopDashboardController> {
   const ShopRequestDetailPage({super.key});
 
-  Future<void> _offer(ShopRequest r) async {
-    await OfferSheet.show(controller, r);
-    // Санал илгээгдсэн бол хүсэлт жагсаалтаас хасагдсан тул хуудсыг хаана.
-    if (!controller.list.contains(r)) Get.back();
-  }
+  Future<void> _offer(ShopRequest r) =>
+      OfferSheet.show(controller, r, closePage: true);
 
   @override
   Widget build(BuildContext context) {
-    final r = Get.arguments as ShopRequest;
+    final args = Get.arguments;
+    if (args is! ShopRequest) return const MissingArgsView();
+    final r = args;
     return Scaffold(
       appBar: BackHeader(r.title, eyebrow: 'Хүсэлтийн дэлгэрэнгүй'),
       body: ListView(
@@ -33,8 +35,13 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
         children: [
           Row(
             children: [
-              Tag(r.car, accent: true),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Tag(r.car, accent: true),
+                ),
+              ),
+              SizedBox(width: 12.w),
               Text(r.age, style: const TextStyle(color: C.muted)),
             ],
           ),
@@ -48,16 +55,16 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
             padding: EdgeInsets.all(18.r),
             child: Column(
               children: [
-                _row(Iconsax.car, 'Машин', r.car.isEmpty ? '—' : r.car),
-                _divider(),
-                _row(Iconsax.calendar_1, 'Үйлдвэрлэсэн он', _v(r.carYear)),
-                _divider(),
-                _row(Iconsax.hashtag, 'Рамын дугаар', _v(r.carFrame)),
-                _divider(),
-                _row(Iconsax.setting_4, 'Хөдөлгүүр', _v(r.carEngine)),
+                InfoRow(Iconsax.car, 'Машин', r.car.isEmpty ? '—' : r.car),
+                const InfoDivider(),
+                InfoRow(Iconsax.calendar_1, 'Үйлдвэрлэсэн он', _v(r.carYear)),
+                const InfoDivider(),
+                InfoRow(Iconsax.hashtag, 'Рамын дугаар', _v(r.carFrame)),
+                const InfoDivider(),
+                InfoRow(Iconsax.setting_4, 'Хөдөлгүүр', _v(r.carEngine)),
                 if (r.carVin.isNotEmpty && r.carVin != r.carFrame) ...[
-                  _divider(),
-                  _row(Iconsax.scan_barcode, 'VIN', r.carVin),
+                  const InfoDivider(),
+                  InfoRow(Iconsax.scan_barcode, 'VIN', r.carVin),
                 ],
               ],
             ),
@@ -72,13 +79,13 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
             padding: EdgeInsets.all(18.r),
             child: Column(
               children: [
-                _row(Iconsax.box, 'Сэлбэг', r.title),
-                _divider(),
-                _row(Iconsax.setting_2, 'Нөхцөл / зураг', r.status),
-                _divider(),
-                _row(Iconsax.user, 'Хэрэглэгч', r.customer),
-                _divider(),
-                _row(
+                InfoRow(Iconsax.box, 'Сэлбэг', r.title),
+                const InfoDivider(),
+                InfoRow(Iconsax.setting_2, 'Нөхцөл / зураг', r.status),
+                const InfoDivider(),
+                InfoRow(Iconsax.user, 'Хэрэглэгч', r.customer),
+                const InfoDivider(),
+                InfoRow(
                   Iconsax.location,
                   'Байршил',
                   r.location.isEmpty ? 'Заагаагүй' : r.location,
@@ -136,55 +143,25 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
             ),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
-          child: Row(
-            children: [
-              Expanded(
-                child: PrimaryButton(
-                  'Санал илгээх',
-                  onPressed: () => _offer(r),
-                ),
-              ),
-              SizedBox(width: 10.w),
-              OutlineBtn(
-                'Алгасах',
-                onPressed: () {
-                  controller.skip(r);
-                  Get.back();
-                },
-              ),
-            ],
-          ),
+      bottomNavigationBar: BottomActionBar(
+        child: Row(
+          children: [
+            Expanded(
+              child: PrimaryButton('Санал илгээх', onPressed: () => _offer(r)),
+            ),
+            SizedBox(width: 10.w),
+            OutlineBtn(
+              'Алгасах',
+              onPressed: () {
+                controller.skip(r);
+                Get.back();
+              },
+            ),
+          ],
         ),
       ),
     );
   }
 
   String _v(String s) => s.isEmpty ? '—' : s;
-
-  Widget _divider() => Padding(
-    padding: EdgeInsets.symmetric(vertical: 12.h),
-    child: const Divider(height: 1, color: C.border),
-  );
-
-  Widget _row(IconData icon, String k, String v) => Row(
-    children: [
-      Icon(icon, color: C.orange, size: 20.sp),
-      SizedBox(width: 12.w),
-      Text(
-        k,
-        style: TextStyle(color: C.muted, fontSize: 13.sp),
-      ),
-      SizedBox(width: 16.w),
-      Expanded(
-        child: Text(
-          v,
-          textAlign: TextAlign.right,
-          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
-        ),
-      ),
-    ],
-  );
 }

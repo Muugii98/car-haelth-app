@@ -3,7 +3,9 @@ import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/order/orders_ctrl.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/order/active_order_card.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/segment_tabs.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -31,37 +33,23 @@ class OrdersPage extends GetView<OrdersController> {
             physics: const AlwaysScrollableScrollPhysics(),
             padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
             children: [
-              Container(
-                padding: EdgeInsets.all(8.r),
-                decoration: BoxDecoration(
-                  color: C.card,
-                  borderRadius: BorderRadius.circular(20.r),
-                  border: Border.all(color: C.border),
-                ),
-                child: Row(
-                  children: [
-                    _seg(
-                      'Идэвхтэй',
-                      !controller.done,
-                      () => controller.setDone(false),
-                    ),
-                    _seg(
-                      'Дууссан',
-                      controller.done,
-                      () => controller.setDone(true),
-                    ),
-                  ],
-                ),
+              SegmentTabs(
+                labels: const ['Идэвхтэй', 'Дууссан'],
+                selected: controller.done ? 1 : 0,
+                onChanged: (i) => controller.setDone(i == 1),
               ),
               SizedBox(height: 16.h),
-              if (items.isEmpty)
+              if (items.isEmpty && controller.failed)
+                LoadError(
+                  onRetry: controller.load,
+                  message: 'Захиалга ачаалж чадсангүй',
+                )
+              else if (items.isEmpty)
                 Padding(
                   padding: EdgeInsets.only(top: 60.h),
                   child: Center(
                     child: Text(
-                      controller.failed
-                          ? 'Захиалга ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                          : 'Захиалга алга',
+                      'Захиалга алга',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: C.muted, fontSize: 13.sp),
                     ),
@@ -75,28 +63,6 @@ class OrdersPage extends GetView<OrdersController> {
           ),
         );
       },
-    ),
-  );
-
-  Widget _seg(String t, bool on, VoidCallback f) => Expanded(
-    child: GestureDetector(
-      onTap: f,
-      child: Container(
-        height: 48.h,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: on ? C.orange : Colors.transparent,
-          borderRadius: BorderRadius.circular(14.r),
-        ),
-        child: Text(
-          t,
-          style: TextStyle(
-            fontSize: 13.sp,
-            fontWeight: FontWeight.w700,
-            color: on ? Colors.black : C.muted,
-          ),
-        ),
-      ),
     ),
   );
 }

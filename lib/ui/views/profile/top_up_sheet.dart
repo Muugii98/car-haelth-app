@@ -3,7 +3,7 @@ import 'package:car_health/core/controllers/profile/profile_ctrl.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/chip_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';

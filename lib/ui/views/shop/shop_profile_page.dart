@@ -5,7 +5,7 @@ import 'package:car_health/core/controllers/shop/shop_dashboard_ctrl.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -52,7 +52,7 @@ class ShopProfilePage extends GetView<ShopDashboardController> {
                       borderRadius: BorderRadius.circular(16.r),
                       boxShadow: C.brandGlow,
                     ),
-                    child: Icon(Iconsax.shop, color: Colors.black, size: 26.sp),
+                    child: Icon(Iconsax.shop, color: C.onBrand, size: 26.sp),
                   ),
                 SizedBox(width: 14.w),
                 Expanded(
@@ -126,12 +126,12 @@ class ShopProfilePage extends GetView<ShopDashboardController> {
             onTap: controller.logout,
             child: Row(
               children: [
-                Icon(Iconsax.logout, color: Colors.redAccent, size: 22.sp),
+                Icon(Iconsax.logout, color: C.danger, size: 22.sp),
                 SizedBox(width: 14.w),
                 Text(
                   'Гарах',
                   style: TextStyle(
-                    color: Colors.redAccent,
+                    color: C.danger,
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w800,
                   ),

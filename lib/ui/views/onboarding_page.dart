@@ -1,29 +1,12 @@
+import 'dart:async';
+
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:shared_preferences/shared_preferences.dart';
-
-/// Анх нээхэд нэг удаа харуулах танилцуулга.
-class Onboarding {
-  static const _key = 'onboarded';
-
-  static Future<bool> seen() async {
-    try {
-      return (await SharedPreferences.getInstance()).getBool(_key) ?? false;
-    } catch (_) {
-      return true; // уншиж чадахгүй бол хэрэглэгчийг гацаахгүй
-    }
-  }
-
-  static Future<void> markSeen() async {
-    try {
-      await (await SharedPreferences.getInstance()).setBool(_key, true);
-    } catch (_) {}
-  }
-}
+import 'package:car_health/core/utils/onboarding_store.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -64,7 +47,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Future<void> _finish() async {
     await Onboarding.markSeen();
-    Get.offAllNamed('/login');
+    unawaited(Get.offAllNamed('/login'));
   }
 
   @override

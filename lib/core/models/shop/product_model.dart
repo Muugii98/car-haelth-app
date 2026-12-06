@@ -1,6 +1,11 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
+
 /// Дэлгүүрийн борлуулдаг сэлбэг (backend: /api/shop/products).
-class Product {
-  final int id, price, stock;
+class Product with IdEquality {
+  @override
+  final int id;
+  final int price, stock;
   final String name, car;
 
   /// Барааны зургууд ("/uploads/x.jpg").
@@ -17,15 +22,15 @@ class Product {
   factory Product.fromJson(Map j) => Product(
     '${j['name'] ?? ''}',
     '${j['car'] ?? ''}',
-    (j['price'] as num?)?.toInt() ?? 0,
-    (j['stock'] as num?)?.toInt() ?? 0,
-    id: (j['id'] as num?)?.toInt() ?? 0,
-    images: [for (final i in (j['images'] as List? ?? [])) '$i'],
+    toInt(j['price']),
+    toInt(j['stock']),
+    id: toInt(j['id']),
+    images: [for (final i in asList(j['images'])) '$i'],
   );
 
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<Product>? listFrom(dynamic res) =>
       res is Map && res['status'] == true
-      ? [for (final p in res['data'] as List) Product.fromJson(p as Map)]
+      ? jsonList(res['data'], Product.fromJson)
       : null;
 }

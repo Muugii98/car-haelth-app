@@ -4,7 +4,7 @@ import 'package:car_health/ui/views/category/category_page.dart';
 import 'package:car_health/ui/views/garage/garage_page.dart';
 import 'package:car_health/ui/views/home-menu/home_page.dart';
 import 'package:car_health/ui/views/home-menu/profile_page.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -32,6 +32,12 @@ class MainPage extends GetView<MainController> {
           body: SafeArea(
             child: IndexedStack(index: i, children: pages),
           ),
+          // Төвийн "Хүсэлт" товчийг FAB болгож байрлуулна: доод самбараас дээш
+          // цухуйсан хэсэг нь ч дарагдана (Transform-оор шилжүүлсэн хэсэг дарагддаггүй).
+          floatingActionButton: _requestButton(),
+          floatingActionButtonLocation: _RequestButtonLocation(
+            10.h + MediaQuery.viewPaddingOf(context).bottom,
+          ),
           bottomNavigationBar: Container(
             decoration: const BoxDecoration(
               color: C.card,
@@ -42,7 +48,7 @@ class MainPage extends GetView<MainController> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   for (var k = 0; k < _left.length; k++) _tab(_left[k], k, i),
-                  _requestButton(),
+                  const Expanded(child: SizedBox()),
                   for (var k = 0; k < _right.length; k++)
                     _tab(_right[k], k + _left.length, i),
                 ],
@@ -81,41 +87,53 @@ class MainPage extends GetView<MainController> {
     );
   }
 
-  Widget _requestButton() => Expanded(
+  Widget _requestButton() => Semantics(
+    button: true,
+    label: 'Хүсэлт илгээх',
     child: GestureDetector(
       onTap: () => Get.toNamed('/request'),
       behavior: HitTestBehavior.opaque,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Transform.translate(
-            offset: Offset(0, -14.h),
-            child: Container(
-              width: 58.r,
-              height: 58.r,
-              decoration: BoxDecoration(
-                gradient: C.brandGradient,
-                shape: BoxShape.circle,
-                border: Border.all(color: C.bg, width: 4.w),
-                boxShadow: C.brandGlow,
-              ),
-              child: Icon(Iconsax.add, color: Colors.black, size: 32.sp),
+          Container(
+            width: 58.r,
+            height: 58.r,
+            decoration: BoxDecoration(
+              gradient: C.brandGradient,
+              shape: BoxShape.circle,
+              border: Border.all(color: C.bg, width: 4.w),
+              boxShadow: C.brandGlow,
+            ),
+            child: Icon(Iconsax.add, color: C.onBrand, size: 32.sp),
+          ),
+          SizedBox(height: 2.h),
+          Text(
+            'Хүсэлт',
+            style: TextStyle(
+              fontSize: 11.sp,
+              fontWeight: FontWeight.w700,
+              color: C.orange,
             ),
           ),
-          Transform.translate(
-            offset: Offset(0, -14.h),
-            child: Text(
-              'Хүсэлт',
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w700,
-                color: C.orange,
-              ),
-            ),
-          ),
-          const SizedBox(height: 2),
         ],
       ),
     ),
+  );
+}
+
+/// "Хүсэлт" товчийг доод самбарын төвд, шошгыг нь бусад табын шошготой нэг
+/// түвшинд байрлуулна.
+class _RequestButtonLocation extends FloatingActionButtonLocation {
+  const _RequestButtonLocation(this.bottomGap);
+
+  /// Дэлгэцийн доод ирмэгээс шошго хүртэлх зай: `_tab`-ийн сүүлийн SizedBox +
+  /// системийн доод зай (home indicator).
+  final double bottomGap;
+
+  @override
+  Offset getOffset(ScaffoldPrelayoutGeometry g) => Offset(
+    (g.scaffoldSize.width - g.floatingActionButtonSize.width) / 2,
+    g.scaffoldSize.height - bottomGap - g.floatingActionButtonSize.height,
   );
 }

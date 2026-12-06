@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/validators.dart';
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/profile/edit_profile_ctrl.dart';
@@ -6,7 +8,7 @@ import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/image_source_sheet.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -19,6 +21,7 @@ class EditProfilePage extends GetView<EditProfileController> {
     appBar: const BackHeader('Профайл засах', eyebrow: 'Профайл'),
     body: GetBuilder<EditProfileController>(
       builder: (_) => SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.all(24.r),
         child: Form(
           key: controller.formKey,
@@ -32,7 +35,7 @@ class EditProfilePage extends GetView<EditProfileController> {
                 hint: 'Таны нэр',
                 icon: Iconsax.user,
                 controller: controller.name,
-                validator: controller.validateName,
+                validator: validateName,
               ),
               SizedBox(height: 18.h),
               // Утас нь нэвтрэх эрх тул зөвхөн харуулна.
@@ -66,13 +69,11 @@ class EditProfilePage extends GetView<EditProfileController> {
       ),
     ),
     // Хадгалах товч гүйлгэх хэсэгт орохгүй, доор тогтмол байна.
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(24.w, 8.h, 24.w, 12.h),
-        child: SizedBox(
-          width: double.infinity,
-          child: PrimaryButton('Хадгалах', onPressed: controller.save),
-        ),
+    bottomNavigationBar: BottomActionBar(
+      horizontal: 24,
+      child: SizedBox(
+        width: double.infinity,
+        child: PrimaryButton('Хадгалах', onPressed: controller.save),
       ),
     ),
   );
@@ -98,7 +99,7 @@ class EditProfilePage extends GetView<EditProfileController> {
                       style: TextStyle(
                         fontSize: 36.sp,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black,
+                        color: C.onBrand,
                       ),
                     )
                   : PhotoImage(path, width: 104.r, height: 104.r),

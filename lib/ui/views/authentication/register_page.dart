@@ -1,3 +1,5 @@
+import 'package:car_health/core/utils/validators.dart';
+import 'package:car_health/core/constants/roles.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/authentication/register_ctrl.dart';
@@ -5,7 +7,7 @@ import 'package:car_health/core/models/auth/app_role_model.dart';
 import 'package:car_health/ui/views/component/auth_field.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -18,6 +20,7 @@ class RegisterPage extends GetView<RegisterController> {
     appBar: const BackHeader('Бүртгүүлэх'),
     body: GetBuilder<RegisterController>(
       builder: (_) => SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         padding: EdgeInsets.fromLTRB(24.w, 24.h, 24.w, 24.h),
         child: Form(
           key: controller.formKey,
@@ -43,7 +46,7 @@ class RegisterPage extends GetView<RegisterController> {
               if (controller.isBusiness) ...[
                 AuthField(
                   label: controller.businessLabel,
-                  hint: controller.roleId == 5
+                  hint: controller.roleId == Roles.repair
                       ? 'Жишээ нь: Авто засвар А'
                       : 'Жишээ нь: Дэлгүүр А',
                   icon: Iconsax.shop,
@@ -57,7 +60,7 @@ class RegisterPage extends GetView<RegisterController> {
                 hint: 'Таны нэр',
                 icon: Iconsax.user,
                 controller: controller.name,
-                validator: controller.validateName,
+                validator: validateName,
               ),
               SizedBox(height: 18.h),
               AuthField(
@@ -68,7 +71,7 @@ class RegisterPage extends GetView<RegisterController> {
                 keyboardType: TextInputType.phone,
                 maxLength: 8,
                 digitsOnly: true,
-                validator: controller.validatePhone,
+                validator: validatePhone,
               ),
               SizedBox(height: 18.h),
               AuthField(
@@ -77,8 +80,12 @@ class RegisterPage extends GetView<RegisterController> {
                 icon: Iconsax.lock_1,
                 controller: controller.password,
                 obscure: controller.hidePassword,
-                validator: controller.validatePassword,
+                autofillHints: const [AutofillHints.newPassword],
+                validator: validatePassword,
                 suffix: IconButton(
+                  tooltip: controller.hidePassword
+                      ? 'Нууц үг харуулах'
+                      : 'Нууц үг нуух',
                   onPressed: controller.toggleEye,
                   icon: Icon(
                     controller.hidePassword ? Iconsax.eye_slash : Iconsax.eye,
@@ -94,6 +101,8 @@ class RegisterPage extends GetView<RegisterController> {
                 icon: Iconsax.lock_1,
                 controller: controller.confirm,
                 obscure: controller.hidePassword,
+                autofillHints: const [AutofillHints.newPassword],
+                textInputAction: TextInputAction.done,
                 validator: controller.validateConfirm,
               ),
               SizedBox(height: 20.h),
@@ -113,7 +122,7 @@ class RegisterPage extends GetView<RegisterController> {
                         borderRadius: BorderRadius.circular(7.r),
                         border: Border.all(
                           color: controller.agreeError
-                              ? Colors.redAccent
+                              ? C.danger
                               : controller.agreed
                               ? C.orange
                               : C.muted,
@@ -124,7 +133,7 @@ class RegisterPage extends GetView<RegisterController> {
                           ? Icon(
                               Iconsax.tick_circle,
                               size: 15.sp,
-                              color: Colors.black,
+                              color: C.onBrand,
                             )
                           : null,
                     ),
@@ -135,9 +144,7 @@ class RegisterPage extends GetView<RegisterController> {
                         style: TextStyle(
                           fontSize: 12.sp,
                           height: 1.4,
-                          color: controller.agreeError
-                              ? Colors.redAccent
-                              : C.muted,
+                          color: controller.agreeError ? C.danger : C.muted,
                         ),
                       ),
                     ),
@@ -150,26 +157,34 @@ class RegisterPage extends GetView<RegisterController> {
                 child: PrimaryButton(
                   'Бүртгүүлэх',
                   onPressed: controller.submit,
+                  loading: controller.loading,
                 ),
               ),
               SizedBox(height: 20.h),
               Center(
                 child: GestureDetector(
                   onTap: controller.openLogin,
-                  child: Text.rich(
-                    TextSpan(
-                      text: 'Бүртгэлтэй юу? ',
-                      style: TextStyle(color: C.muted, fontSize: 13.sp),
-                      children: [
-                        TextSpan(
-                          text: 'Нэвтрэх',
-                          style: TextStyle(
-                            color: C.orange,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 13.sp,
+                  behavior: HitTestBehavior.opaque,
+                  child: Padding(
+                    padding: EdgeInsets.symmetric(
+                      vertical: 12.h,
+                      horizontal: 8.w,
+                    ),
+                    child: Text.rich(
+                      TextSpan(
+                        text: 'Бүртгэлтэй юу? ',
+                        style: TextStyle(color: C.muted, fontSize: 13.sp),
+                        children: [
+                          TextSpan(
+                            text: 'Нэвтрэх',
+                            style: TextStyle(
+                              color: C.orange,
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13.sp,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -210,7 +225,7 @@ class RegisterPage extends GetView<RegisterController> {
         if (controller.roleError)
           Text(
             'Бүртгүүлэх төрлөө сонгоно уу',
-            style: TextStyle(color: Colors.redAccent, fontSize: 12.sp),
+            style: TextStyle(color: C.danger, fontSize: 12.sp),
           ),
       ],
     );
@@ -225,8 +240,8 @@ class RegisterPage extends GetView<RegisterController> {
   String _roleHint(AppRole r) {
     if (r.description.isNotEmpty) return r.description;
     return switch (r.id) {
-      3 => 'Сэлбэг зарж, хүсэлтэд үнийн санал өгнө',
-      5 => 'Авто засварын хүсэлтэд санал өгнө',
+      Roles.shop => 'Сэлбэг зарж, хүсэлтэд үнийн санал өгнө',
+      Roles.repair => 'Авто засварын хүсэлтэд санал өгнө',
       _ => 'Сэлбэг хайж, хүсэлт илгээнэ',
     };
   }

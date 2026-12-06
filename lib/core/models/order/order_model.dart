@@ -1,6 +1,11 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
+
 /// Хэрэглэгчийн захиалга (backend: /api/order/list).
-class Order {
-  final int id, amount;
+class Order with IdEquality {
+  @override
+  final int id;
+  final int amount;
   final String no, status, paymentStatus, title, shop, address, shopPhone;
   final DateTime? createdAt;
   const Order({
@@ -17,22 +22,22 @@ class Order {
   });
 
   factory Order.fromJson(Map j) => Order(
-    id: (j['id'] as num?)?.toInt() ?? 0,
+    id: toInt(j['id']),
     no: '${j['no'] ?? ''}',
     status: '${j['status'] ?? 'pending'}',
     paymentStatus: '${j['payment_status'] ?? 'unpaid'}',
-    amount: (j['amount'] as num?)?.toInt() ?? 0,
+    amount: toInt(j['amount']),
     title: '${j['title'] ?? 'Сэлбэгийн захиалга'}',
-    shop: '${(j['shop'] as Map?)?['name'] ?? ''}',
+    shop: '${jsonMap(j['shop'])['name'] ?? ''}',
     address: '${j['address'] ?? ''}',
-    shopPhone: '${(j['shop'] as Map?)?['phone'] ?? ''}'.trim(),
+    shopPhone: '${jsonMap(j['shop'])['phone'] ?? ''}'.trim(),
     createdAt: DateTime.tryParse('${j['created_at'] ?? ''}')?.toLocal(),
   );
 
   /// Backend-ийн {status, data:[...]} хариунаас жагсаалт. Алдаатай бол null.
   static List<Order>? listFrom(dynamic res) =>
       res is Map && res['status'] == true
-      ? [for (final o in res['data'] as List) Order.fromJson(o as Map)]
+      ? jsonList(res['data'], Order.fromJson)
       : null;
 
   bool get cancelled => status == 'cancelled';

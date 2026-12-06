@@ -1,6 +1,7 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/car/car_model.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -25,16 +26,7 @@ void showCarPickerSheet({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Center(
-              child: Container(
-                width: 40.w,
-                height: 4.h,
-                decoration: BoxDecoration(
-                  color: C.border,
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-              ),
-            ),
+            Center(child: const SheetHandle()),
             SizedBox(height: 18.h),
             Text(
               'Машин сонгох',
@@ -89,7 +81,7 @@ Widget _row({
 }) => Padding(
   padding: EdgeInsets.only(bottom: 10.h),
   child: Material(
-    color: selected ? C.orangeDark : const Color(0xFF1C1C1C),
+    color: selected ? C.orangeDark : C.surface3,
     borderRadius: BorderRadius.circular(16.r),
     child: InkWell(
       onTap: onTap,

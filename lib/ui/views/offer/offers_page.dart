@@ -1,3 +1,4 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/offer/offers_ctrl.dart';
@@ -12,7 +13,8 @@ import 'package:car_health/ui/views/component/photo_image.dart';
 import 'package:car_health/ui/views/component/photo_viewer.dart';
 import 'package:car_health/ui/views/component/shop_logo.dart';
 import 'package:car_health/ui/views/component/tag_component.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:get/get.dart';
@@ -48,6 +50,7 @@ class OffersPage extends GetView<OffersController> {
                 children: [
                   Wrap(
                     spacing: 10.w,
+                    runSpacing: 10.h,
                     children: [
                       for (final (i, t) in [
                         'Хямд нь эхэндээ',
@@ -64,6 +67,7 @@ class OffersPage extends GetView<OffersController> {
                   SizedBox(height: 10.h),
                   Wrap(
                     spacing: 10.w,
+                    runSpacing: 10.h,
                     children: [
                       for (final (i, t)
                           in OffersController.conditionFilters.indexed)
@@ -75,14 +79,17 @@ class OffersPage extends GetView<OffersController> {
                     ],
                   ),
                   SizedBox(height: 16.h),
-                  if (controller.list.isEmpty)
+                  if (controller.list.isEmpty && controller.failed)
+                    LoadError(
+                      onRetry: controller.load,
+                      message: 'Саналыг ачаалж чадсангүй',
+                    )
+                  else if (controller.list.isEmpty)
                     Padding(
                       padding: EdgeInsets.only(top: 60.h),
                       child: Center(
                         child: Text(
-                          controller.failed
-                              ? 'Саналыг ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                              : 'Одоогоор санал ирээгүй байна.\nДэлгүүрүүд саналаа илгээхэд энд харагдана.',
+                          'Одоогоор санал ирээгүй байна.\nДэлгүүрүүд саналаа илгээхэд энд харагдана.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: C.muted,
@@ -105,10 +112,10 @@ class OffersPage extends GetView<OffersController> {
                 ],
               ),
             ),
-      bottomNavigationBar: controller.compareIds.length >= 2
-          ? SafeArea(
-              child: Padding(
-                padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
+      bottomNavigationBar: GetBuilder<OffersController>(
+        id: OffersController.compareId,
+        builder: (_) => controller.compareIds.length >= 2
+            ? BottomActionBar(
                 child: Row(
                   children: [
                     OutlineBtn('Цэвэрлэх', onPressed: controller.clearCompare),
@@ -122,9 +129,9 @@ class OffersPage extends GetView<OffersController> {
                     ),
                   ],
                 ),
-              ),
-            )
-          : null,
+              )
+            : const SizedBox.shrink(),
+      ),
     ),
   );
 
@@ -240,28 +247,31 @@ class OffersPage extends GetView<OffersController> {
               ],
               if (o.images.isNotEmpty) ...[SizedBox(height: 14.h), _thumbs(o)],
               SizedBox(height: 12.h),
-              GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTap: () => controller.toggleCompare(o),
-                child: Row(
-                  children: [
-                    Icon(
-                      controller.isCompared(o)
-                          ? Iconsax.tick_square5
-                          : Iconsax.tick_square,
-                      size: 20.sp,
-                      color: controller.isCompared(o) ? C.orange : C.muted,
-                    ),
-                    SizedBox(width: 8.w),
-                    Text(
-                      'Харьцуулах',
-                      style: TextStyle(
+              GetBuilder<OffersController>(
+                id: OffersController.compareId,
+                builder: (_) => GestureDetector(
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => controller.toggleCompare(o),
+                  child: Row(
+                    children: [
+                      Icon(
+                        controller.isCompared(o)
+                            ? Iconsax.tick_square5
+                            : Iconsax.tick_square,
+                        size: 20.sp,
                         color: controller.isCompared(o) ? C.orange : C.muted,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w600,
                       ),
-                    ),
-                  ],
+                      SizedBox(width: 8.w),
+                      Text(
+                        'Харьцуулах',
+                        style: TextStyle(
+                          color: controller.isCompared(o) ? C.orange : C.muted,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
               SizedBox(height: 12.h),

@@ -1,10 +1,8 @@
-import 'package:car_health/core/utils/api_cache.dart';
-import 'package:car_health/core/models/car/car_model.dart';
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/models/category/category_model.dart';
 import 'package:car_health/core/models/category/part_model.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
 
 class CategoryDetailController extends GetxController {
   final Category category = Get.arguments as Category;
@@ -12,16 +10,11 @@ class CategoryDetailController extends GetxController {
   int selected = 0;
   int position = 0;
 
-  final NetworkUtil _http = Get.find();
-
-  String carShort = '';
+  String get carShort =>
+      CarService.to.hasCar ? CarService.to.activeCar.short : '';
 
   Future<void> _loadCar() async {
-    final cars = Car.listFrom(await ApiCache.get(_http, '/api/car/list'));
-    if (cars == null || cars.isEmpty) return;
-    carShort = cars
-        .firstWhere((c) => c.isDefault, orElse: () => cars.first)
-        .short;
+    if (!CarService.to.loaded) await CarService.to.load();
     update();
   }
 

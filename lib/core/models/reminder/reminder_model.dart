@@ -1,5 +1,9 @@
+import 'package:car_health/core/utils/json.dart';
+import 'package:car_health/core/models/id_equality.dart';
+
 /// Машины хугацаат сануулга (тос солих, даатгал, татвар гэх мэт). Төхөөрөмжид хадгалагдана.
-class Reminder {
+class Reminder with IdEquality {
+  @override
   final int id;
   final String title;
   final DateTime due;
@@ -14,7 +18,7 @@ class Reminder {
   });
 
   factory Reminder.fromJson(Map j) => Reminder(
-    id: (j['id'] as num?)?.toInt() ?? 0,
+    id: toInt(j['id']),
     title: '${j['title'] ?? ''}',
     due: DateTime.tryParse('${j['due'] ?? ''}') ?? DateTime.now(),
     car: '${j['car'] ?? ''}',

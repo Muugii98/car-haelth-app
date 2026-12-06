@@ -1,12 +1,9 @@
-import 'package:car_health/core/controllers/main_controller.dart';
+import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/models/car/car_model.dart';
-import 'package:car_health/ui/views/component/result_dialog.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
-import 'package:lambda/modules/network_util.dart';
 
 class AddCustomCarController extends GetxController {
-  final NetworkUtil _http = Get.find();
   final formKey = GlobalKey<FormState>();
   final make = TextEditingController();
   final model = TextEditingController();
@@ -27,25 +24,15 @@ class AddCustomCarController extends GetxController {
 
   Future<void> save() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
-    showLoading();
-    final res = await _http.postNotShowError(
-      '/api/car/save',
+    await CarService.to.saveAndOpenGarage(
       Car(
         '${make.text.trim()} ${model.text.trim()}',
         year.text.trim(),
         vin.text.trim(),
         '',
         vin: vin.text.trim(),
-      ).toJson(),
+      ),
     );
-    final ok = res is Map && res['status'] == true;
-    hideLoading();
-    if (!ok) {
-      await showResultDialog(success: false, title: 'Алдаа гарлаа');
-      return;
-    }
-    Get.until((r) => r.isFirst);
-    Get.find<MainController>().updateTabSelection(MainController.garageIndex);
   }
 
   @override

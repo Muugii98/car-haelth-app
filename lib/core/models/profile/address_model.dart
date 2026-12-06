@@ -1,5 +1,9 @@
+import 'package:car_health/core/models/id_equality.dart';
+import 'package:car_health/core/utils/json.dart';
+
 /// Хэрэглэгчийн хүргэлтийн хаяг (газрын зургийн байршилтай).
-class Address {
+class Address with IdEquality {
+  @override
   final int id;
   final String title, detail;
   final double? lat, lng;
@@ -14,10 +18,10 @@ class Address {
   });
 
   factory Address.fromJson(Map j) => Address(
-    j['id'] as int,
+    toInt(j['id']),
     '${j['title'] ?? ''}',
     '${j['detail'] ?? ''}',
-    j['is_default'] == true || j['is_default'] == 1,
+    toBool(j['is_default']),
     lat: double.tryParse('${j['lat'] ?? ''}'),
     lng: double.tryParse('${j['lng'] ?? ''}'),
   );

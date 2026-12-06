@@ -11,7 +11,9 @@ import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/tag_component.dart';
 import 'package:car_health/ui/views/shop/offer_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/count_tab.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -65,7 +67,14 @@ class ShopHomePage extends GetView<ShopDashboardController> {
                 ('Захиалга', controller.orders.length),
               ].indexed) ...[
                 if (i > 0) SizedBox(width: 8.w),
-                Expanded(child: _tab(t.$1, t.$2, controller.tab == i, i)),
+                Expanded(
+                  child: CountTab(
+                    label: t.$1,
+                    count: t.$2,
+                    on: controller.tab == i,
+                    onTap: () => controller.setTab(i),
+                  ),
+                ),
               ],
             ],
           ),
@@ -82,14 +91,15 @@ class ShopHomePage extends GetView<ShopDashboardController> {
               _sentCard(o),
               SizedBox(height: 14.h),
             ]
+          else if ((controller.tab != 0 || controller.list.isEmpty) &&
+              controller.failed)
+            LoadError(onRetry: controller.load, message: 'Ачаалж чадсангүй')
           else if (controller.tab != 0 || controller.list.isEmpty)
             Padding(
               padding: EdgeInsets.only(top: 50.h),
               child: Center(
                 child: Text(
-                  controller.failed
-                      ? 'Ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                      : 'Одоогоор алга',
+                  'Одоогоор алга',
                   style: TextStyle(color: C.muted, fontSize: 13.sp),
                 ),
               ),
@@ -114,8 +124,15 @@ class ShopHomePage extends GetView<ShopDashboardController> {
         children: [
           Row(
             children: [
-              if (o.car.isNotEmpty) Tag(o.car, accent: true),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: o.car.isNotEmpty
+                      ? Tag(o.car, accent: true)
+                      : const SizedBox.shrink(),
+                ),
+              ),
+              SizedBox(width: 12.w),
               Text(o.age, style: const TextStyle(color: C.muted)),
             ],
           ),
@@ -162,8 +179,13 @@ class ShopHomePage extends GetView<ShopDashboardController> {
           SizedBox(height: 14.h),
           Row(
             children: [
-              Tag(o.statusLabel, accent: !done),
-              const Spacer(),
+              Expanded(
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: Tag(o.statusLabel, accent: !done),
+                ),
+              ),
+              SizedBox(width: 12.w),
               if (o.nextLabel != null)
                 SizedBox(
                   height: 40.h,
@@ -201,8 +223,13 @@ class ShopHomePage extends GetView<ShopDashboardController> {
       children: [
         Row(
           children: [
-            Tag(o.request.car, accent: true),
-            const Spacer(),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tag(o.request.car, accent: true),
+              ),
+            ),
+            SizedBox(width: 12.w),
             Text(o.request.age, style: const TextStyle(color: C.muted)),
           ],
         ),
@@ -238,8 +265,13 @@ class ShopHomePage extends GetView<ShopDashboardController> {
       children: [
         Row(
           children: [
-            Tag(r.car, accent: true),
-            const Spacer(),
+            Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Tag(r.car, accent: true),
+              ),
+            ),
+            SizedBox(width: 12.w),
             Text(r.age, style: const TextStyle(color: C.muted)),
           ],
         ),
@@ -268,53 +300,6 @@ class ShopHomePage extends GetView<ShopDashboardController> {
           ],
         ),
       ],
-    ),
-  );
-
-  Widget _tab(String label, int count, bool on, int i) => GestureDetector(
-    onTap: () => controller.setTab(i),
-    child: Container(
-      height: 44.h,
-      padding: EdgeInsets.symmetric(horizontal: 6.w),
-      decoration: BoxDecoration(
-        color: on ? C.orangeDark : C.card,
-        borderRadius: BorderRadius.circular(22.r),
-        border: Border.all(color: on ? C.orange : C.border),
-      ),
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 13.sp,
-                fontWeight: FontWeight.w700,
-                color: on ? C.orange : C.text,
-              ),
-            ),
-            SizedBox(width: 6.w),
-            Container(
-              constraints: BoxConstraints(minWidth: 20.r),
-              padding: EdgeInsets.symmetric(horizontal: 6.w, vertical: 2.h),
-              decoration: BoxDecoration(
-                color: on ? C.orange : const Color(0xFF2A2A2A),
-                borderRadius: BorderRadius.circular(10.r),
-              ),
-              child: Text(
-                '$count',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 11.sp,
-                  fontWeight: FontWeight.w800,
-                  color: on ? Colors.black : C.muted,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
     ),
   );
 

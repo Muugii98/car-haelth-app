@@ -1,8 +1,10 @@
+import 'dart:async';
+
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/constants/controllers.dart';
-import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/utils/money.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
 import 'package:get/get.dart';
 
 class ProfileController extends GetxController {
@@ -13,40 +15,21 @@ class ProfileController extends GetxController {
 
   void openGarage() => _main.updateTabSelection(MainController.garageIndex);
 
-  void logout() {
-    appController.logout();
-    Get.offAllNamed('/login');
-  }
+  Future<void> logout() => appController.confirmLogout();
 
   void openOrders() => Get.toNamed('/orders');
 
   /// Tester данс: бодитоор устгахгүй, баталгаажуулах цонх харуулаад гаргана.
   Future<void> deleteAccount() async {
-    final sure = await Get.dialog<bool>(
-      AlertDialog(
-        backgroundColor: C.card,
-        title: const Text('Бүртгэл устгах уу?'),
-        content: const Text(
-          'Таны бүх мэдээлэл устах болно. Энэ үйлдлийг буцаах боломжгүй.',
-          style: TextStyle(color: C.muted),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Get.back(result: false),
-            child: const Text('Болих', style: TextStyle(color: C.muted)),
-          ),
-          TextButton(
-            onPressed: () => Get.back(result: true),
-            child: const Text(
-              'Устгах',
-              style: TextStyle(color: Color(0xFFFF5C5C)),
-            ),
-          ),
-        ],
-      ),
+    final sure = await confirmDialog(
+      title: 'Бүртгэл устгах уу?',
+      message: 'Таны бүх мэдээлэл устах болно. Энэ үйлдлийг буцаах боломжгүй.',
+      confirmLabel: 'Устгах',
+      danger: true,
     );
-    if (sure != true) return;
-    logout();
+    if (!sure) return;
+    await appController.logout();
+    unawaited(Get.offAllNamed('/login'));
     Get.snackbar('Бүртгэл', 'Таны бүртгэл устгагдлаа');
   }
 

@@ -3,7 +3,8 @@ import 'dart:io';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/utils/upload.dart';
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:iconsax/iconsax.dart';
 
 /// Серверийн зураг ("/uploads/x.jpg" → baseUrl-тэй залгана, эсвэл бүтэн URL) эсвэл
 /// local файлын замаар зураг харуулна.
@@ -36,8 +37,23 @@ class PhotoImage extends StatelessWidget {
           // Дэлгэцэнд харагдах хэмжээгээр decode хийж санах ойг хэмнэнэ.
           memCacheWidth: _cacheWidth(context),
           fadeInDuration: const Duration(milliseconds: 150),
-          placeholder: (_, _) => Container(color: const Color(0xFF1C1C1C)),
-          errorWidget: (_, _, _) => const SizedBox.shrink(),
+          placeholder: (_, _) => Container(color: C.surface3),
+          errorWidget: (_, _, _) => _broken(),
         )
-      : Image.file(File(path), width: width, height: height, fit: fit);
+      : Image.file(
+          File(path),
+          width: width,
+          height: height,
+          fit: fit,
+          errorBuilder: (_, _, _) => _broken(),
+        );
+
+  /// Зураг ачаалагдаагүй (эвдэрсэн URL, устсан түр файл) үеийн орлуулагч.
+  Widget _broken() => Container(
+    width: width,
+    height: height,
+    color: C.surface3,
+    alignment: Alignment.center,
+    child: const Icon(Iconsax.gallery_slash, color: C.muted),
+  );
 }

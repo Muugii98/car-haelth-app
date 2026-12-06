@@ -1,10 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:lambda/modules/network_util.dart';
+import 'package:car_health/core/utils/network_util.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// GET дуудлагын нимгэн кэш давхарга ([NetworkUtil.getNotShowError]-ын оронд).
+/// GET дуудлагын нимгэн кэш давхарга ([NetworkUtil.getWithStatus] дээр).
 ///
 ///  1. **Давхар дуудлагыг нэгтгэнэ**: ижил URL+params-тай дуудлага явж байхад дахин дуудвал
 ///     нэг хүсэлтийн хариуг хуваалцана (апп нээхэд `/api/car/list` 3 удаа дуудагддаг байсан).
@@ -12,7 +12,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 ///  3. **Офлайн**: сүлжээ тасарсан / сервер 5xx үед сүүлийн амжилттай хариуг (SharedPreferences-д
 ///     хадгалсан) буцаана, ингэснээр жагсаалт хоосон болохгүй.
 ///
-/// Нэвтрэлтийн алдаа (`status:false`, 401) нь кэш рүү унахгүй, шууд дамжина.
+/// Зөвхөн сүлжээний алдаа (статус кодгүй) эсвэл 5xx үед кэш рүү унана; 401/403/404/422
+/// зэрэг клиентийн алдаа шууд дамжина.
 /// Хэрэглэгч солигдох үед [clear]-ийг заавал дуудна.
 class ApiCache {
   ApiCache._();
@@ -21,6 +22,10 @@ class ApiCache {
   static final _inflight = <String, Future<dynamic>>{};
   static final _memory = <String, (DateTime, dynamic)>{};
 
+  /// [clear] бүрд нэмэгдэнэ: logout-оос өмнө эхэлсэн хүсэлтийн хариу шинэ
+  /// хэрэглэгчийн кэшид бичигдэхгүй.
+  static int _generation = 0;
+
   static String _key(String url, Map? params) {
     if (params == null || params.isEmpty) return url;
     final sorted = params.entries.toList()
@@ -28,9 +33,8 @@ class ApiCache {
     return '$url?${sorted.map((e) => '${e.key}=${e.value}').join('&')}';
   }
 
-  /// Серверийн хариу хэвийн (status:true/false) эсэх. Үгүй бол (null, 5xx, HTML) алдаа.
-  static bool _answered(dynamic res) =>
-      res is Map && (res['status'] == true || res['status'] == false);
+  /// Сүлжээ тасарсан (код байхгүй) эсвэл сервер 5xx: кэш рүү унах нөхцөл.
+  static bool _unreachable(int? code) => code == null || code >= 500;
 
   /// [force] = true бол кэшийг алгасаж шинээр татна (доош татаж шинэчлэх).
   static Future<dynamic> get(
@@ -48,12 +52,15 @@ class ApiCache {
         return Future.value(hit.$2);
       }
     }
-    // Ижил хүсэлт замд яваа бол хуваалцана.
+    // Ижил хүсэлт замд яваа бол хуваалцана. [force] үед (мутацийн дараа)
+    // өмнө эхэлсэн хүсэлтийн хуучин хариуг ашиглахгүй.
     final running = _inflight[key];
-    if (running != null) return running;
+    if (running != null && !force) return running;
 
-    final future = _fetch(http, url, params, key).whenComplete(() {
-      _inflight.remove(key);
+    late final Future<dynamic> future;
+    future = _fetch(http, url, params, key).whenComplete(() {
+      // Шинэ (force) хүсэлт орлуулсан бол түүнийг устгахгүй.
+      if (identical(_inflight[key], future)) _inflight.remove(key);
     });
     _inflight[key] = future;
     return future;
@@ -65,11 +72,17 @@ class ApiCache {
     Map<String, dynamic>? params,
     String key,
   ) async {
-    final res = await http.getNotShowError(url, params: params);
-    if (_answered(res)) {
-      if (res['status'] == true) {
+    final gen = _generation;
+    final r = await http.getWithStatus(url, params: params);
+    final code = r.code;
+    final res = r.data;
+    // Энэ хооронд [clear] (logout) дуудагдсан: өмнөх хэрэглэгчийн хариуг
+    // хэнд ч буцаахгүй.
+    if (gen != _generation) return null;
+    if (!_unreachable(code)) {
+      if (res is Map && res['status'] == true) {
         _memory[key] = (DateTime.now(), res);
-        unawaited(_save(key, res));
+        unawaited(_save(key, res, gen));
       }
       return res;
     }
@@ -77,9 +90,10 @@ class ApiCache {
     return await _load(key) ?? res;
   }
 
-  static Future<void> _save(String key, dynamic res) async {
+  static Future<void> _save(String key, dynamic res, int gen) async {
     try {
       final prefs = await SharedPreferences.getInstance();
+      if (gen != _generation) return; // logout-ийн дараа дискэнд бичихгүй
       await prefs.setString('$_prefix$key', jsonEncode(res));
     } catch (_) {}
   }
@@ -100,6 +114,7 @@ class ApiCache {
 
   /// Бүх кэшийг (санах ой + хадгалсан) цэвэрлэнэ: гарах/нэвтрэх үед.
   static Future<void> clear() async {
+    _generation++;
     _memory.clear();
     _inflight.clear();
     try {

@@ -1,10 +1,16 @@
+import 'package:car_health/core/constants/controllers.dart';
+import 'package:car_health/core/utils/dialogs.dart';
+import 'package:car_health/core/utils/json.dart';
+
 import 'dart:convert';
 
 import 'package:car_health/core/models/reminder/reminder_model.dart';
 import 'package:get/get.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Машины сануулгууд. Backend-гүй, зөвхөн төхөөрөмжийн SharedPreferences-д хадгална.
+/// Машины сануулгууд. Backend-гүй, зөвхөн төхөөрөмжийн SharedPreferences-д
+/// хэрэглэгч бүрээр тусад нь (`reminders:<утас>`) хадгална: нэг утсан дээр өөр
+/// хэрэглэгч нэвтэрвэл өмнөхийнхийг харахгүй.
 class RemindersController extends GetxController {
   static const presets = [
     'Тос солих',
@@ -14,7 +20,8 @@ class RemindersController extends GetxController {
     'Дугуй солих',
     'Бусад',
   ];
-  static const _key = 'reminders';
+  static const _legacyKey = 'reminders';
+  final String _key = 'reminders:${appController.phone}';
 
   var items = <Reminder>[];
   bool loading = true;
@@ -28,11 +35,19 @@ class RemindersController extends GetxController {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw = prefs.getString(_key);
+      var raw = prefs.getString(_key);
+      // Хуучин хувилбар бүх хэрэглэгчийнхийг нэг түлхүүрт хадгалдаг байсан:
+      // анх нээсэн хэрэглэгчид шилжүүлээд хуучныг устгана.
+      final legacy = prefs.getString(_legacyKey);
+      if (legacy != null) {
+        if (raw == null) {
+          raw = legacy;
+          await prefs.setString(_key, legacy);
+        }
+        await prefs.remove(_legacyKey);
+      }
       if (raw != null) {
-        items = [
-          for (final j in jsonDecode(raw) as List) Reminder.fromJson(j as Map),
-        ];
+        items = [...jsonList(jsonDecode(raw), Reminder.fromJson)];
         _sort();
       }
     } catch (_) {
@@ -67,6 +82,13 @@ class RemindersController extends GetxController {
   }
 
   Future<void> remove(Reminder r) async {
+    final sure = await confirmDialog(
+      title: 'Сануулга устгах уу?',
+      message: r.title,
+      confirmLabel: 'Устгах',
+      danger: true,
+    );
+    if (!sure) return;
     items.removeWhere((e) => e.id == r.id);
     update();
     await _save();

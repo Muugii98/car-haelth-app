@@ -4,7 +4,8 @@ import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/image_source_sheet.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/photo_remove_button.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -14,8 +15,9 @@ class AddProductSheet extends StatelessWidget {
   final ShopProductsController controller;
   const AddProductSheet(this.controller, {super.key});
 
-  InputDecoration _dec(String label) => InputDecoration(
+  InputDecoration _dec(String label, {String? error}) => InputDecoration(
     labelText: label,
+    errorText: error,
     filled: true,
     fillColor: C.bg,
     border: OutlineInputBorder(
@@ -51,20 +53,10 @@ class AddProductSheet extends StatelessWidget {
                 child: PhotoImage(path, width: 84.r, height: 84.r),
               ),
               Positioned(
-                top: -6.r,
-                right: 4.w,
-                child: GestureDetector(
+                top: 0,
+                right: 10.w,
+                child: PhotoRemoveButton(
                   onTap: () => controller.removePhoto(i),
-                  child: Container(
-                    width: 24.r,
-                    height: 24.r,
-                    decoration: BoxDecoration(
-                      color: C.card,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: C.border),
-                    ),
-                    child: Icon(Icons.close_rounded, size: 14.sp),
-                  ),
                 ),
               ),
             ],
@@ -104,62 +96,74 @@ class AddProductSheet extends StatelessWidget {
   Widget build(BuildContext context) => GetBuilder<ShopProductsController>(
     builder: (_) => Padding(
       padding: EdgeInsets.fromLTRB(
-        20,
-        20,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
+        20.w,
+        20.h,
+        20.w,
+        MediaQuery.of(context).viewInsets.bottom + 20.h,
       ),
-      child: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Text(
-                'Бараа нэмэх',
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
+      // Доод системийн зурвас (home indicator)-аас товчийг холдуулна.
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Text(
+                  'Бараа нэмэх',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
               ),
-            ),
-            SizedBox(height: 16.h),
-            _photos(),
-            SizedBox(height: 16.h),
-            TextField(controller: controller.name, decoration: _dec('Нэр')),
-            SizedBox(height: 12.h),
-            TextField(
-              controller: controller.car,
-              decoration: _dec('Тохирох машин (заавал биш)'),
-            ),
-            SizedBox(height: 12.h),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: controller.price,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [
-                      FilteringTextInputFormatter.digitsOnly,
-                      MoneyInputFormatter(),
-                    ],
-                    decoration: _dec('Үнэ (₮)'),
+              SizedBox(height: 16.h),
+              _photos(),
+              SizedBox(height: 16.h),
+              TextField(
+                controller: controller.name,
+                onChanged: (_) => controller.clearError(),
+                decoration: _dec('Нэр', error: controller.nameError),
+              ),
+              SizedBox(height: 12.h),
+              TextField(
+                controller: controller.car,
+                decoration: _dec('Тохирох машин (заавал биш)'),
+              ),
+              SizedBox(height: 12.h),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      controller: controller.price,
+                      onChanged: (_) => controller.clearError(),
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        MoneyInputFormatter(),
+                      ],
+                      decoration: _dec('Үнэ (₮)', error: controller.priceError),
+                    ),
                   ),
-                ),
-                SizedBox(width: 12.w),
-                Expanded(
-                  child: TextField(
-                    controller: controller.stock,
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                    decoration: _dec('Үлдэгдэл'),
+                  SizedBox(width: 12.w),
+                  Expanded(
+                    child: TextField(
+                      controller: controller.stock,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                      decoration: _dec('Үлдэгдэл'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            SizedBox(height: 14.h),
-            SizedBox(
-              width: double.infinity,
-              child: PrimaryButton('Нэмэх', onPressed: controller.add),
-            ),
-          ],
+                ],
+              ),
+              SizedBox(height: 14.h),
+              SizedBox(
+                width: double.infinity,
+                child: PrimaryButton('Нэмэх', onPressed: controller.add),
+              ),
+            ],
+          ),
         ),
       ),
     ),

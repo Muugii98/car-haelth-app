@@ -1,3 +1,4 @@
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/shop/shop_products_ctrl.dart';
@@ -9,7 +10,8 @@ import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
 import 'package:car_health/ui/views/component/photo_viewer.dart';
 import 'package:car_health/ui/views/shop/add_product_sheet.dart';
-import 'package:flutter/material.dart';
+import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
@@ -31,14 +33,17 @@ class ShopProductsPage extends GetView<ShopProductsController> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: EdgeInsets.all(20.r),
                 children: [
-                  if (controller.products.isEmpty)
+                  if (controller.products.isEmpty && controller.failed)
+                    LoadError(
+                      onRetry: controller.load,
+                      message: 'Ачаалж чадсангүй',
+                    )
+                  else if (controller.products.isEmpty)
                     Padding(
                       padding: EdgeInsets.only(top: 60.h),
                       child: Center(
                         child: Text(
-                          controller.failed
-                              ? 'Ачаалж чадсангүй. Доош татаж дахин оролдоно уу'
-                              : 'Бараа нэмээгүй байна',
+                          'Бараа нэмээгүй байна',
                           textAlign: TextAlign.center,
                           style: TextStyle(color: C.muted, fontSize: 13.sp),
                         ),
@@ -52,23 +57,13 @@ class ShopProductsPage extends GetView<ShopProductsController> {
               ),
             ),
     ),
-    bottomNavigationBar: SafeArea(
-      child: Padding(
-        padding: EdgeInsets.fromLTRB(20.w, 8.h, 20.w, 12.h),
-        child: PrimaryButton(
-          '+ Бараа нэмэх',
-          onPressed: () {
-            controller.resetForm();
-            Get.bottomSheet(
-              AddProductSheet(controller),
-              isScrollControlled: true,
-              backgroundColor: C.card,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
-              ),
-            );
-          },
-        ),
+    bottomNavigationBar: BottomActionBar(
+      child: PrimaryButton(
+        '+ Бараа нэмэх',
+        onPressed: () {
+          controller.resetForm();
+          AppSheet.show(AddProductSheet(controller));
+        },
       ),
     ),
   );
@@ -124,7 +119,7 @@ class ShopProductsPage extends GetView<ShopProductsController> {
                   Text(
                     'Үлдэгдэл: ${p.stock}',
                     style: TextStyle(
-                      color: p.stock == 0 ? Colors.redAccent : C.muted,
+                      color: p.stock == 0 ? C.danger : C.muted,
                       fontSize: 12.sp,
                     ),
                   ),
@@ -134,6 +129,7 @@ class ShopProductsPage extends GetView<ShopProductsController> {
           ),
         ),
         IconButton(
+          tooltip: 'Устгах',
           onPressed: () => controller.remove(p),
           icon: Icon(Iconsax.trash, color: C.muted, size: 20.sp),
         ),
