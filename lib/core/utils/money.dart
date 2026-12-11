@@ -15,6 +15,8 @@ class MoneyInputFormatter extends TextInputFormatter {
   ) {
     final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     if (digits.isEmpty) return const TextEditingValue();
+    // 12 оронгоос (999 тэрбум) их бол хуучин утгаа үлдээнэ: int-ээс хэтрэхгүй.
+    if (digits.length > 12) return oldValue;
     final text = groupDigits(int.parse(digits));
     return TextEditingValue(
       text: text,

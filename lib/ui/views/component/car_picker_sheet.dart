@@ -1,3 +1,4 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/car/car_model.dart';
@@ -12,15 +13,10 @@ void showCarPickerSheet({
   required int selectedId,
   required void Function(Car) onPick,
 }) {
-  Get.bottomSheet(
+  AppSheet.show(
     Container(
       constraints: BoxConstraints(maxHeight: Get.height * .7),
       padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 8.h),
-      decoration: BoxDecoration(
-        color: C.card,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-        border: const Border(top: BorderSide(color: C.border)),
-      ),
       child: SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -47,7 +43,7 @@ void showCarPickerSheet({
                       ].join(' · '),
                       selected: c.id == selectedId,
                       onTap: () {
-                        Get.back();
+                        popRoute();
                         onPick(c);
                       },
                     ),
@@ -55,7 +51,7 @@ void showCarPickerSheet({
                     icon: Iconsax.add_circle,
                     title: 'Машин нэмэх',
                     onTap: () {
-                      Get.back();
+                      popRoute();
                       Get.toNamed('/add-car');
                     },
                   ),
@@ -67,8 +63,6 @@ void showCarPickerSheet({
         ),
       ),
     ),
-    isScrollControlled: true,
-    backgroundColor: Colors.transparent,
   );
 }
 

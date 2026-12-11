@@ -36,6 +36,8 @@ class RequestPage extends GetView<RequestController> {
           ),
           children: [
             _tabs(),
+            SizedBox(height: 12.h),
+            _broadcastNote(),
             if (controller.tab == 0) ..._parts() else ..._repair(),
           ],
         ),
@@ -57,12 +59,37 @@ class RequestPage extends GetView<RequestController> {
     onChanged: controller.setTab,
   );
 
+  /// Олон мөрт талбарт: гар нээгдэхэд Flutter зөвхөн курсорын мөрийг
+  /// харагдуулдаг тул талбар гарын ард үргэлжилдэг. Талбарын бүтэн өндрийг
+  /// гарын дээр гаргахын тулд доошоо талбарын өндөртэй ойролцоо зай нэхнэ.
+  EdgeInsets get _noteScrollPadding => EdgeInsets.only(bottom: 120.h);
+
+  /// Нэг мөрт талбарт: курсорын мөр + бага зэрэг зай хангалттай.
+  EdgeInsets get _fieldScrollPadding => EdgeInsets.only(bottom: 56.h);
+
+  /// Хүсэлт хаашаа явдгийг урьдчилан тайлбарлана.
+  Widget _broadcastNote() => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Icon(Iconsax.info_circle, color: C.muted, size: 15.sp),
+      SizedBox(width: 8.w),
+      Expanded(
+        child: Text(
+          'Хүсэлт бүртгэлтэй бүх дэлгүүр, засварын газарт илгээгдэж, '
+          'санал ирнэ. Ихэнх тохиолдолд хэдхэн минутын дотор хариу ирдэг.',
+          style: TextStyle(color: C.muted, fontSize: 11.5.sp, height: 1.4),
+        ),
+      ),
+    ],
+  );
+
   List<Widget> _parts() => [
     _label('Машин'),
     _carCard(),
     _label('Сэлбэгийн нэр'),
     TextField(
       controller: controller.name,
+      scrollPadding: _fieldScrollPadding,
       style: TextStyle(fontSize: 13.sp),
       decoration: _dec(null, error: controller.nameError),
     ),
@@ -85,6 +112,7 @@ class RequestPage extends GetView<RequestController> {
     TextField(
       controller: controller.note,
       maxLines: 4,
+      scrollPadding: _noteScrollPadding,
       decoration: _dec('Жишээ нь: эх үйлдвэрийнх байвал сайн'),
     ),
   ];
@@ -111,6 +139,7 @@ class RequestPage extends GetView<RequestController> {
         controller: controller.customRepair,
         maxLength: 60,
         textCapitalization: TextCapitalization.sentences,
+        scrollPadding: _fieldScrollPadding,
         style: TextStyle(fontSize: 13.sp),
         decoration: _dec(
           'Засварын төрлөө бичнэ үү (жишээ нь: Хаалга засах)',
@@ -122,6 +151,7 @@ class RequestPage extends GetView<RequestController> {
     TextField(
       controller: controller.repairNote,
       maxLines: 4,
+      scrollPadding: _noteScrollPadding,
       decoration: _dec(
         'Жишээ нь: хөдөлгүүр асахдаа сонсогдох чимээ гарч байна',
       ),

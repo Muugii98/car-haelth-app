@@ -91,58 +91,63 @@ class RadioRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: EdgeInsets.only(bottom: 12.h),
-    child: GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 18.h),
-        decoration: BoxDecoration(
-          color: on ? C.orangeDark : C.card,
-          borderRadius: BorderRadius.circular(20.r),
-          border: Border.all(color: on ? C.orange : C.border),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      fontSize: 13.sp,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  if (sub != null) ...[
-                    SizedBox(height: 4.h),
+    child: Semantics(
+      checked: on,
+      inMutuallyExclusiveGroup: true,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onTap,
+        child: Container(
+          padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 18.h),
+          decoration: BoxDecoration(
+            color: on ? C.orangeDark : C.card,
+            borderRadius: BorderRadius.circular(20.r),
+            border: Border.all(color: on ? C.orange : C.border),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      sub!,
-                      style: TextStyle(color: C.muted, fontSize: 13.sp),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            Container(
-              width: 26.r,
-              height: 26.r,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: on ? C.orange : C.muted, width: 2),
-              ),
-              child: on
-                  ? Container(
-                      width: 12.r,
-                      height: 12.r,
-                      decoration: const BoxDecoration(
-                        color: C.orange,
-                        shape: BoxShape.circle,
+                      title,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
                       ),
-                    )
-                  : null,
-            ),
-          ],
+                    ),
+                    if (sub != null) ...[
+                      SizedBox(height: 4.h),
+                      Text(
+                        sub!,
+                        style: TextStyle(color: C.muted, fontSize: 13.sp),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              Container(
+                width: 26.r,
+                height: 26.r,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: on ? C.orange : C.muted, width: 2),
+                ),
+                child: on
+                    ? Container(
+                        width: 12.r,
+                        height: 12.r,
+                        decoration: const BoxDecoration(
+                          color: C.orange,
+                          shape: BoxShape.circle,
+                        ),
+                      )
+                    : null,
+              ),
+            ],
+          ),
         ),
       ),
     ),

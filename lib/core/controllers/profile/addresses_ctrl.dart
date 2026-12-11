@@ -89,7 +89,7 @@ class AddressesController extends GetxController {
     }
     resetForm();
     update();
-    Get.back();
+    popRoute();
   }
 
   Future<void> setDefault(Address a) async {

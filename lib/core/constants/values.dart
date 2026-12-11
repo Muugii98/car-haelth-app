@@ -7,6 +7,10 @@ String baseUrl = 'http://car-health.mn';
 const mapTileUrl = 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
 const mapUserAgent = 'mn.carhealth.carhealth';
 
+/// Нийтийн хууль эрх зүйн хуудсууд. Сайт HTTPS-тэй болбол энд солино.
+const termsUrl = 'http://car-health.mn/terms';
+const privacyUrl = 'http://car-health.mn/privacy';
+
 class C {
   static const bg = Color(0xFF000000);
   static const card = Color(0xFF151515);
@@ -22,6 +26,16 @@ class C {
   /// Хоёрдогч гадаргуу (chip, идэвхгүй товч) болон гүн гадаргуу.
   static const surface2 = Color(0xFF2A2A2A);
   static const surface3 = Color(0xFF1C1C1C);
+
+  /// Dialog гадаргуу — хар дэвсгэр болон картаас ялгарах.
+  static const dialog = Color(0xFF242424);
+  static const dialogBorder = Color(0xFF3A3A3A);
+
+  /// Хамгийн гүн гадаргуу (градиентын доод өнгө).
+  static const surface4 = Color(0xFF121212);
+
+  /// Зургийн дээрх бараан бүрхүүл ("+3" гэх мэт).
+  static const scrim = Color(0x8A000000);
 
   /// Төлөвийн өнгө: алдаа/устгах, амжилт.
   static const danger = Color(0xFFFF5C5C);

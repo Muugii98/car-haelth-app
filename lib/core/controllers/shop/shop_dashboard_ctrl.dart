@@ -23,6 +23,9 @@ class ShopDashboardController extends GetxController {
   static const reportIndex = 1;
   static const profileIndex = 2;
 
+  /// Самбарын табууд: 0 = шинэ хүсэлт, 1 = илгээсэн санал, 2 = захиалга.
+  static const ordersTab = 2;
+
   final NetworkUtil _http = Get.find();
 
   int navIndex = homeIndex;
@@ -32,8 +35,18 @@ class ShopDashboardController extends GetxController {
   var sent = <SentOffer>[];
   var orders = <ShopOrder>[];
 
+  /// Уншаагүй мэдэгдлийн тоо (нүүр дээрх хонхны тоо).
+  int unread = 0;
+
   /// Идэвхтэй (дуусаагүй) захиалгын тоо.
   int get activeOrders => orders.where((o) => !o.isDone).length;
+
+  /// Төлбөрийг шалгаж, "Хүлээн авлаа" дарах шаардлагатай захиалгын тоо.
+  int get needsCheck => orders.where((o) => o.canConfirmPaid).length;
+
+  /// Идэвхтэй захиалгын нийт дүн.
+  int get activeAmount =>
+      orders.where((o) => !o.isDone).fold(0, (sum, o) => sum + o.amount);
   final _skipped = <int>{};
   final price = TextEditingController();
   bool loading = true;
@@ -102,16 +115,26 @@ class ShopDashboardController extends GetxController {
     super.onInit();
     load();
     loadReport();
+    loadUnread();
+  }
+
+  /// "Дахин оролдох": skeleton харуулж байгаад дахин татна.
+  Future<void> retry() {
+    loading = true;
+    update();
+    return load();
   }
 
   Future<void> load() async {
     final List<dynamic> results;
     try {
+      // Сүлжээ удаан/гацсан үед Dio-ийн timeout (15–30 сек) хүртэл skeleton дээр
+      // үлдэхгүй: 15 сек-ээс удвал алдаа гэж үзээд "Дахин оролдох" харуулна.
       results = await Future.wait([
         ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'new'}),
         ApiCache.get(_http, '/api/shop/requests', params: {'tab': 'sent'}),
         ApiCache.get(_http, '/api/shop/orders'),
-      ]);
+      ]).timeout(const Duration(seconds: 15));
     } catch (e) {
       debugPrint('shop dashboard load алдаа: $e');
       failed = true;
@@ -130,11 +153,41 @@ class ShopDashboardController extends GetxController {
     if (sentList != null) sent = sentList.map(SentOffer.from).toList();
     loading = false;
     update();
+    // Мэдэгдлийн тоог тусад нь шинэчилнэ (алдаа гарсан ч самбар ажиллана).
+    unawaited(loadUnread(force: true));
+  }
+
+  /// Уншаагүй мэдэгдлийн тоог backend-ээс авна.
+  Future<void> loadUnread({bool force = false}) async {
+    try {
+      final res = await ApiCache.get(
+        _http,
+        '/api/notification/list',
+        force: force,
+      );
+      if (res is Map && res['status'] == true) {
+        unread = jsonList(
+          res['data'],
+          (n) => toBool(n['read']),
+        ).where((read) => !read).length;
+        update();
+      }
+    } catch (e) {
+      debugPrint('shop unread алдаа: $e');
+    }
+  }
+
+  /// Мэдэгдлийн хуудас нээж, буцаж ирэхэд тоог шинэчилнэ.
+  Future<void> openNotifications() async {
+    await Get.toNamed('/notifications');
+    await loadUnread(force: true);
   }
 
   void setNav(int i) {
     navIndex = i;
     update();
+    // Нүүр таб руу буцах бүрт хонхны тоог шинэчилнэ.
+    if (i == homeIndex) unawaited(loadUnread(force: true));
   }
 
   void setPeriod(int i) {
@@ -183,7 +236,16 @@ class ShopDashboardController extends GetxController {
   /// Захиалгын төлөвийг дараагийн шатанд шилжүүлнэ (paid → shipped → delivered).
   Future<void> advanceOrder(ShopOrder o) async {
     final next = o.nextStatus;
-    if (next == null) return;
+    final label = o.nextLabel;
+    if (next == null || label == null) return;
+    final ok = await confirmDialog(
+      title: 'Захиалгын төлөв солих уу?',
+      message:
+          '${o.no} · ${o.title}\n'
+          'Шинэ төлөв: «$label». Буцаах боломжгүй.',
+      confirmLabel: label,
+    );
+    if (!ok) return;
     final res = await runWithLoading(
       () => _http.postNotShowError('/api/shop/order/status', {
         'id': o.id,
@@ -201,6 +263,59 @@ class ShopDashboardController extends GetxController {
     }
     orders = list;
     update();
+  }
+
+  /// Банкны данс оруулаагүй бол санал бичихээс өмнө мэдээлэл рүү шилжүүлэх эсэхийг асууна.
+  /// Үргэлжлүүлж болох бол true. (Эцсийн шалгалтыг backend `bank_required`-аар хийнэ.)
+  Future<bool> ensureBank() async {
+    if (appController.shopHasBank) return true;
+    await _askBank();
+    return false;
+  }
+
+  Future<void> _askBank() async {
+    final go = await confirmDialog(
+      title: 'Данс бүртгэгдээгүй байна',
+      message:
+          'Хэрэглэгч төлбөрөө таны данс руу шууд шилжүүлнэ. '
+          'Санал илгээхийн өмнө ${appController.businessOf} мэдээлэл хэсгээс '
+          'данс бүртгүүлэх хүсэлт илгээнэ үү. Админ баталсны дараа идэвхжинэ.',
+      confirmLabel: 'Хүсэлт илгээх',
+    );
+    if (go) unawaited(Get.toNamed('/shop-info'));
+  }
+
+  /// paid_by_user | disputed → confirmed_paid: дансандаа мөнгө орсныг шалгаад баталгаажуулна.
+  Future<void> confirmPaid(ShopOrder o) async {
+    if (!o.canConfirmPaid) return;
+    final ok = await confirmDialog(
+      title: 'Төлбөр орсон уу?',
+      message:
+          'Дансандаа ${money(o.amount)} орсныг шалгана уу'
+          '${o.referenceCode.isEmpty ? '' : ' (гүйлгээний утга: ${o.referenceCode})'}. '
+          'Баталгаажуулсны дараа хэрэглэгчид мэдэгдэл очно.',
+      confirmLabel: 'Хүлээн авлаа',
+    );
+    if (!ok) return;
+    final res = await runWithLoading(
+      () =>
+          _http.postNotShowError('/api/shop/order/confirm-paid', {'id': o.id}),
+    );
+    final list = ShopOrder.listFrom(res);
+    if (list == null) {
+      await showResultDialog(
+        success: false,
+        title: 'Алдаа гарлаа',
+        message: apiMsg(res),
+      );
+      return;
+    }
+    orders = list;
+    update();
+    await showResultDialog(
+      success: true,
+      title: '${(res as Map)['msg'] ?? 'Төлбөр баталгаажлаа'}',
+    );
   }
 
   Future<void> sendOffer(ShopRequest r) async {
@@ -231,6 +346,12 @@ class ShopDashboardController extends GetxController {
     });
     hideLoading();
     _sending = false;
+    if (res is Map && res['code'] == 'bank_required') {
+      // Sheet-ийг хаагаад дансны мэдээлэл рүү чиглүүлнэ.
+      popRoute();
+      await _askBank();
+      return;
+    }
     if (res is! Map || res['status'] != true) {
       await showResultDialog(
         success: false,
@@ -244,7 +365,7 @@ class ShopDashboardController extends GetxController {
     update();
     // Sheet-ийг амжилтын мессежтэй хаана; амжилтын dialog-ийг дуудагч тал
     // (хуудсаа хаасны дараа) харуулна — эс бөгөөс дараах Get.back() dialog-ийг хаана.
-    Get.back(result: '${res['msg'] ?? 'Санал амжилттай илгээгдлээ'}');
+    popRoute('${res['msg'] ?? 'Санал амжилттай илгээгдлээ'}');
     unawaited(load());
   }
 

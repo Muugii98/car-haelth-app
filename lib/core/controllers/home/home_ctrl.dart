@@ -29,6 +29,13 @@ class HomeController extends GetxController {
   /// Анхны ачаалал дуустал skeleton харуулна (доош татаж шинэчлэхэд харуулахгүй).
   bool loading = true;
   var popularParts = <Part>[];
+
+  /// Нүүрэнд харуулах түгээмэл сэлбэгийн тоо; бусдыг "Бүгдийг харах"-аар
+  /// Ангилал табаас үзнэ.
+  static const partsPreview = 3;
+
+  List<Part> get shownParts => popularParts.take(partsPreview).toList();
+
   var requests = <MyRequest>[];
 
   /// Хүсэлтийн жагсаалт ачаалж чадаагүй (хоосон гэдгээс ялгана).
@@ -161,6 +168,10 @@ class HomeController extends GetxController {
   }
 
   void openGarage() => _main.updateTabSelection(MainController.garageIndex);
+
+  /// Бүх сэлбэгийг Ангилал табаас үзнэ.
+  void openCategories() =>
+      _main.updateTabSelection(MainController.categoryIndex);
 
   /// Хүсэлтэд ирсэн саналууд. [r] өгөөгүй бол хамгийн сүүлийн хүсэлт.
   void openOffers([MyRequest? r]) {

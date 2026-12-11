@@ -23,3 +23,19 @@ String? validatePassword(String? v) {
 
 String? validateName(String? v) =>
     (v == null || v.trim().isEmpty) ? 'Нэрээ оруулна уу' : null;
+
+/// Дансны дугаар: backend-тэй ижил (`^[A-Za-z0-9 ]{4,40}$`), IBAN зөвшөөрнө.
+final _account = RegExp(r'^[A-Za-z0-9 ]{4,40}$');
+
+/// Заавал бөглөх талбар: хоосон бол "[label] оруулна уу".
+String? validateRequired(String? v, String label) =>
+    (v ?? '').trim().isEmpty ? '$label оруулна уу' : null;
+
+/// Дансны дугаар (заавал): 4–40 тэмдэгт, латин үсэг, тоо, зай.
+String? validateBankAccount(String? v) {
+  final empty = validateRequired(v, 'Дансны дугаараа');
+  if (empty != null) return empty;
+  return _account.hasMatch(v!.trim())
+      ? null
+      : 'Дансны дугаар 4–40 тэмдэгт (үсэг, тоо) байна';
+}

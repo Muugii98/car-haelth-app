@@ -14,7 +14,8 @@ import 'package:latlong2/latlong.dart';
 
 Future<void> _open(Uri uri) => openExternal(uri);
 
-/// Дэлгүүрийн нэр, үнэлгээ, дүүрэг, залгах товч.
+/// Дэлгүүрийн (нууцалсан) нэр, үнэлгээ, борлуулалтын тоо.
+/// Утас backend-ээс ирэхгүй тул залгах товч баталгаажуулахаас өмнө харагдахгүй.
 class OfferShopCard extends StatelessWidget {
   final Offer o;
   const OfferShopCard(this.o, {super.key});
@@ -57,23 +58,21 @@ class OfferShopCard extends StatelessWidget {
                   ),
                 ],
               ),
-              if (o.district.isNotEmpty) ...[
-                SizedBox(height: 4.h),
-                Row(
-                  children: [
-                    Icon(Iconsax.location, color: C.muted, size: 15.sp),
-                    SizedBox(width: 5.w),
-                    Expanded(
-                      child: Text(
-                        o.district,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(color: C.muted, fontSize: 12.sp),
-                      ),
+              SizedBox(height: 4.h),
+              Row(
+                children: [
+                  Icon(Iconsax.bag_2, color: C.muted, size: 15.sp),
+                  SizedBox(width: 5.w),
+                  Expanded(
+                    child: Text(
+                      o.salesLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(color: C.muted, fontSize: 12.sp),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ],
           ),
         ),
@@ -149,31 +148,34 @@ class OfferPriceCard extends StatelessWidget {
   );
 }
 
-/// Газрын зураг (эсвэл орлуулагч), хаяг, чиглэл авах товч.
-class OfferLocationCard extends StatelessWidget {
-  final Offer o;
-  const OfferLocationCard(this.o, {super.key});
+/// Дэлгүүрийн газрын зураг (эсвэл орлуулагч), хаяг, чиглэл авах товч.
+/// Захиалга баталгаажсаны дараах шилжүүлгийн хуудсанд харагдана.
+class ShopLocationCard extends StatelessWidget {
+  final String name, address;
+  final double? lat, lng;
+  const ShopLocationCard({
+    super.key,
+    required this.name,
+    this.address = '',
+    this.lat,
+    this.lng,
+  });
 
   Future<void> _directions() => _open(
-    Uri.parse(
-      'https://www.google.com/maps/dir/?api=1&destination=${o.lat},${o.lng}',
-    ),
+    Uri.parse('https://www.google.com/maps/dir/?api=1&destination=$lat,$lng'),
   );
 
   /// Координатгүй үед хаягаар Google Maps-аас хайна.
   Future<void> _searchAddress() => _open(
     Uri.https('www.google.com', '/maps/search/', {
       'api': '1',
-      'query': o.address.isNotEmpty ? o.address : o.shop,
+      'query': address.isNotEmpty ? address : name,
     }),
   );
 
   @override
   Widget build(BuildContext context) {
-    final hasMap = o.lat != null && o.lng != null;
-    final address = o.address.isNotEmpty
-        ? o.address
-        : (o.district.isNotEmpty ? o.district : '');
+    final hasMap = lat != null && lng != null;
     return AppCard(
       padding: EdgeInsets.zero,
       child: Column(
@@ -222,7 +224,7 @@ class OfferLocationCard extends StatelessWidget {
   }
 
   Widget _map() {
-    final point = LatLng(o.lat!, o.lng!);
+    final point = LatLng(lat!, lng!);
     return FlutterMap(
       options: MapOptions(
         initialCenter: point,

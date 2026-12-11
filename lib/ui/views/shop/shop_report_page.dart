@@ -44,6 +44,12 @@ class ShopReportPage extends GetView<ShopDashboardController> {
             SizedBox(height: 16.h),
             if (controller.reportLoading)
               const ReportSkeleton()
+            // Ачаалж чадаагүй үед "0₮" гэх мэт хуурамч тэгүүдийг харуулахгүй.
+            else if (controller.reportFailed)
+              LoadError(
+                onRetry: controller.loadReport,
+                message: 'Тайлан ачаалж чадсангүй',
+              )
             else ...[
               AppCard(
                 padding: EdgeInsets.all(18.r),
@@ -95,12 +101,7 @@ class ShopReportPage extends GetView<ShopDashboardController> {
               SizedBox(height: 14.h),
               AppCard(
                 padding: EdgeInsets.all(18.r),
-                child: top.isEmpty && controller.reportFailed
-                    ? LoadError(
-                        onRetry: controller.loadReport,
-                        message: 'Тайлан ачаалж чадсангүй',
-                      )
-                    : top.isEmpty
+                child: top.isEmpty
                     ? Padding(
                         padding: EdgeInsets.symmetric(vertical: 8.h),
                         child: Center(

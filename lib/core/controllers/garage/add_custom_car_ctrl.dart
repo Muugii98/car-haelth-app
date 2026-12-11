@@ -24,7 +24,7 @@ class AddCustomCarController extends GetxController {
 
   Future<void> save() async {
     if (!(formKey.currentState?.validate() ?? false)) return;
-    await CarService.to.saveAndOpenGarage(
+    await CarService.to.saveAndReturn(
       Car(
         '${make.text.trim()} ${model.text.trim()}',
         year.text.trim(),

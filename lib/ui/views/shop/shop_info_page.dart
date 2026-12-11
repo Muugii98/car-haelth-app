@@ -1,4 +1,7 @@
 import 'package:car_health/core/utils/validators.dart';
+import 'package:car_health/core/utils/time_ago.dart';
+import 'package:car_health/core/models/shop/bank_request_model.dart';
+import 'package:car_health/ui/views/shop/bank_request_sheet.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/core/constants/values.dart';
@@ -18,7 +21,10 @@ class ShopInfoPage extends GetView<ShopInfoController> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: const BackHeader('Дэлгүүрийн мэдээлэл', eyebrow: 'Профайл'),
+    appBar: BackHeader(
+      '${appController.businessOf} мэдээлэл',
+      eyebrow: 'Профайл',
+    ),
     body: GetBuilder<ShopInfoController>(
       builder: (_) => SingleChildScrollView(
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
@@ -31,8 +37,10 @@ class ShopInfoPage extends GetView<ShopInfoController> {
               Center(child: _logo()),
               SizedBox(height: 24.h),
               AuthField(
-                label: 'Дэлгүүрийн нэр',
-                hint: 'Жишээ нь: Дэлгүүр А',
+                label: '${appController.businessOf} нэр',
+                hint: appController.isRepair
+                    ? 'Жишээ нь: Авто засвар А'
+                    : 'Жишээ нь: Дэлгүүр А',
                 icon: Iconsax.shop,
                 controller: controller.shop,
                 validator: controller.validateShop,
@@ -94,7 +102,9 @@ class ShopInfoPage extends GetView<ShopInfoController> {
                   ],
                 ),
               ),
-              SizedBox(height: 18.h),
+              SizedBox(height: 28.h),
+              _bankSection(),
+              SizedBox(height: 28.h),
               Text(
                 'Тайлбар',
                 style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
@@ -105,7 +115,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
                 maxLines: 4,
                 maxLength: 200,
                 decoration: InputDecoration(
-                  hintText: 'Дэлгүүрийн тухай товч мэдээлэл',
+                  hintText: '${appController.businessOf} тухай товч мэдээлэл',
                   filled: true,
                   fillColor: C.card,
                   border: OutlineInputBorder(
@@ -128,6 +138,177 @@ class ShopInfoPage extends GetView<ShopInfoController> {
       ),
     ),
   );
+
+  /// Хэрэглэгч төлбөрөө шууд шилжүүлэх данс. Энд зөвхөн харагдана — солих бол
+  /// хүсэлт илгээж, админ батална (хакердсан бүртгэлээр мөнгө өөр данс руу
+  /// чиглүүлэхээс сэргийлнэ).
+  Widget _bankSection() {
+    final req = controller.bankRequest;
+    final hasBank = appController.shopHasBank;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Төлбөр хүлээн авах данс',
+          style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800),
+        ),
+        SizedBox(height: 6.h),
+        Text(
+          'Хэрэглэгч захиалгын төлбөрийг энэ данс руу шууд шилжүүлнэ. '
+          'Дансыг админ баталгаажуулж солино.',
+          style: TextStyle(color: C.muted, fontSize: 12.sp, height: 1.4),
+        ),
+        SizedBox(height: 14.h),
+        Container(
+          width: double.infinity,
+          padding: EdgeInsets.all(16.r),
+          decoration: BoxDecoration(
+            color: C.card,
+            borderRadius: BorderRadius.circular(16.r),
+            border: Border.all(color: C.border),
+          ),
+          child: hasBank
+              ? Column(
+                  children: [
+                    _bankRow(Iconsax.bank, 'Банк', appController.shopBankName),
+                    SizedBox(height: 10.h),
+                    _bankRow(
+                      Iconsax.card,
+                      'Дансны дугаар',
+                      appController.shopBankAccount,
+                    ),
+                    SizedBox(height: 10.h),
+                    _bankRow(
+                      Iconsax.user_tick,
+                      'Эзэмшигч',
+                      appController.shopBankAccountName,
+                    ),
+                  ],
+                )
+              : Text(
+                  'Данс бүртгэгдээгүй байна. Данс бүртгүүлэх хүсэлт илгээнэ үү — '
+                  'данс батлагдах хүртэл санал илгээх боломжгүй.',
+                  style: TextStyle(
+                    color: C.danger,
+                    fontSize: 12.sp,
+                    height: 1.4,
+                  ),
+                ),
+        ),
+        if (req != null && (req.isPending || req.isRejected)) ...[
+          SizedBox(height: 12.h),
+          _requestStatus(req),
+        ],
+        if (req == null || !req.isPending) ...[
+          SizedBox(height: 12.h),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => BankRequestSheet.show(controller),
+              icon: Icon(Iconsax.edit_2, size: 18.sp, color: C.orange),
+              label: Text(
+                hasBank ? 'Данс солих хүсэлт илгээх' : 'Данс бүртгүүлэх хүсэлт',
+                style: const TextStyle(color: C.orange),
+              ),
+              style: OutlinedButton.styleFrom(
+                padding: EdgeInsets.symmetric(vertical: 14.h),
+                side: const BorderSide(color: C.orange),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14.r),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _bankRow(IconData icon, String label, String value) => Row(
+    children: [
+      Icon(icon, size: 18.sp, color: C.orange),
+      SizedBox(width: 10.w),
+      Text(
+        label,
+        style: TextStyle(color: C.muted, fontSize: 12.sp),
+      ),
+      SizedBox(width: 12.w),
+      Expanded(
+        child: Text(
+          value,
+          textAlign: TextAlign.right,
+          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
+        ),
+      ),
+    ],
+  );
+
+  /// Хүлээгдэж буй (цуцлах товчтой) эсвэл татгалзсан (шалтгаантай) хүсэлт.
+  Widget _requestStatus(BankRequest req) {
+    final color = req.isPending ? C.orange : C.danger;
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.all(14.r),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(14.r),
+        border: Border.all(color: color.withValues(alpha: .35)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                req.isPending ? Iconsax.clock : Iconsax.close_circle,
+                size: 18.sp,
+                color: color,
+              ),
+              SizedBox(width: 8.w),
+              Expanded(
+                child: Text(
+                  req.isPending
+                      ? 'Данс солих хүсэлт хянагдаж байна'
+                      : 'Данс солих хүсэлт татгалзсан',
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          SizedBox(height: 6.h),
+          Text(
+            'Шинэ данс: ${req.bankText}',
+            style: TextStyle(fontSize: 12.sp, height: 1.4),
+          ),
+          if (req.createdAt != null)
+            Text(
+              'Илгээсэн: ${formatShortDateTime(req.createdAt!)}',
+              style: TextStyle(color: C.muted, fontSize: 11.sp, height: 1.4),
+            ),
+          if (req.isRejected && req.adminNote.isNotEmpty)
+            Text(
+              'Шалтгаан: ${req.adminNote}',
+              style: TextStyle(color: C.danger, fontSize: 12.sp, height: 1.4),
+            ),
+          if (req.isPending)
+            Align(
+              alignment: Alignment.centerRight,
+              child: TextButton(
+                onPressed: controller.cancelBankRequest,
+                child: const Text(
+                  'Хүсэлт цуцлах',
+                  style: TextStyle(color: C.muted),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   Widget _logo() => GestureDetector(
     onTap: _chooseSource,
@@ -164,7 +345,7 @@ class ShopInfoPage extends GetView<ShopInfoController> {
   );
 
   void _chooseSource() => showImageSourceSheet(
-    title: 'Дэлгүүрийн лого',
+    title: '${appController.businessOf} лого',
     onPick: controller.pickLogo,
     onRemove: controller.logoPath != null ? controller.removeLogo : null,
     removeLabel: 'Лого устгах',

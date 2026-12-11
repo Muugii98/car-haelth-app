@@ -31,12 +31,15 @@ class NotificationsPage extends GetView<NotificationsController> {
               if (controller.unread > 0)
                 Align(
                   alignment: Alignment.centerRight,
-                  child: GestureDetector(
-                    onTap: controller.markAllRead,
+                  child: TextButton(
+                    onPressed: controller.markAllRead,
+                    style: TextButton.styleFrom(
+                      foregroundColor: C.orange,
+                      minimumSize: const Size(minTapSize, minTapSize),
+                    ),
                     child: Text(
                       'Бүгдийг уншсан болгох',
                       style: TextStyle(
-                        color: C.orange,
                         fontSize: 13.sp,
                         fontWeight: FontWeight.w700,
                       ),
@@ -72,7 +75,7 @@ class NotificationsPage extends GetView<NotificationsController> {
   );
 
   Widget _card(AppNotification n) => AppCard(
-    onTap: () => controller.markRead(n),
+    onTap: () => controller.open(n),
     borderColor: n.read ? C.border : C.orange,
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,

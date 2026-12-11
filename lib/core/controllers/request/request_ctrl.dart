@@ -45,6 +45,8 @@ class RequestController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    // Хүсэлт бичих явцад машин нэмбэл картанд шууд харагдана.
+    CarService.to.addListener(update);
     loadCars();
     // Бичиж эхлэхэд алдааны мессежийг арилгана.
     name.addListener(_clearErrors);
@@ -185,6 +187,7 @@ class RequestController extends GetxController {
 
   @override
   void onClose() {
+    CarService.to.removeListener(update);
     name.removeListener(_clearErrors);
     customRepair.removeListener(_clearErrors);
     name.dispose();

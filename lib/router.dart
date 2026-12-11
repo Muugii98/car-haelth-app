@@ -13,6 +13,7 @@ import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/controllers/help_ctrl.dart';
 import 'package:car_health/core/controllers/notifications_ctrl.dart';
 import 'package:car_health/core/controllers/offer/offers_ctrl.dart';
+import 'package:car_health/core/controllers/order/order_transfer_ctrl.dart';
 import 'package:car_health/core/controllers/order/orders_ctrl.dart';
 import 'package:car_health/core/controllers/payment/payment_ctrl.dart';
 import 'package:car_health/core/controllers/profile/addresses_ctrl.dart';
@@ -35,6 +36,7 @@ import 'package:car_health/ui/views/onboarding_page.dart';
 import 'package:car_health/ui/views/notification/notifications_page.dart';
 import 'package:car_health/ui/views/offer/offer_detail_page.dart';
 import 'package:car_health/ui/views/offer/offers_page.dart';
+import 'package:car_health/ui/views/order/order_transfer_page.dart';
 import 'package:car_health/ui/views/order/orders_page.dart';
 import 'package:car_health/ui/views/payment/payment_page.dart';
 import 'package:car_health/ui/views/profile/addresses_page.dart';
@@ -141,6 +143,13 @@ class AppRouter {
       binding: BindingsBuilder(() => Get.lazyPut(() => OrdersController())),
     ),
     GetPage(
+      name: '/order-transfer',
+      page: () => const OrderTransferPage(),
+      binding: BindingsBuilder(
+        () => Get.lazyPut(() => OrderTransferController()),
+      ),
+    ),
+    GetPage(
       name: '/request',
       page: () => const RequestPage(),
       binding: BindingsBuilder(() => Get.lazyPut(() => RequestController())),
@@ -204,6 +213,7 @@ class AppRouter {
           lat: (a['lat'] as num?)?.toDouble(),
           lng: (a['lng'] as num?)?.toDouble(),
           initialAddress: '${a['address'] ?? ''}',
+          title: '${a['title'] ?? 'Хүргэлтийн байршил'}',
         );
       },
     ),

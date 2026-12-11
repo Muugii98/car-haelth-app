@@ -1,3 +1,8 @@
+import 'dart:async';
+
+import 'package:car_health/core/constants/controllers.dart';
+import 'package:car_health/core/controllers/shop/shop_dashboard_ctrl.dart';
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/models/notification_model.dart';
@@ -37,6 +42,39 @@ class NotificationsController extends GetxController {
   /// `{status, msg}` буцаана).
   void _applyIfList(dynamic res) {
     if (res is Map && res['data'] is List) _apply(res);
+  }
+
+  /// Мэдэгдэл дээр дарах: уншсан болгоод захиалгын мэдэгдэл бол захиалга руу шилжинэ.
+  /// Хэрэглэгч → "Миний захиалга", дэлгүүр → самбарын "Захиалга" таб.
+  void open(AppNotification n) {
+    unawaited(markRead(n));
+    // Дэлгүүрт шинэ хүсэлт ирлээ: самбарын "Ирсэн" таб руу шилжинэ.
+    if (n.isNewRequest && appController.isShop) {
+      if (Get.isRegistered<ShopDashboardController>()) {
+        Get.find<ShopDashboardController>()
+          ..setNav(ShopDashboardController.homeIndex)
+          ..setTab(0)
+          ..load();
+      }
+      popRoute();
+      return;
+    }
+    if (n.isBankRequest && appController.isShop) {
+      unawaited(Get.toNamed('/shop-info'));
+      return;
+    }
+    if (!n.isOrder) return;
+    if (appController.isShop) {
+      if (Get.isRegistered<ShopDashboardController>()) {
+        Get.find<ShopDashboardController>()
+          ..setNav(ShopDashboardController.homeIndex)
+          ..setTab(ShopDashboardController.ordersTab);
+        unawaited(Get.find<ShopDashboardController>().load());
+      }
+      popRoute();
+      return;
+    }
+    unawaited(Get.toNamed('/orders'));
   }
 
   Future<void> markRead(AppNotification n) async {

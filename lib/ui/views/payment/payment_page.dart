@@ -1,13 +1,14 @@
 import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:car_health/core/constants/values.dart';
-import 'package:car_health/core/controllers/app_controller.dart';
 import 'package:car_health/core/controllers/payment/payment_ctrl.dart';
 import 'package:car_health/core/models/offer/offer_model.dart';
+import 'package:car_health/core/models/profile/address_model.dart';
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
-import 'package:car_health/ui/views/component/payment_badge.dart';
 import 'package:car_health/ui/views/component/shop_logo.dart';
 import 'package:car_health/ui/views/component/tag_component.dart';
 import 'package:car_health/material.dart';
@@ -15,6 +16,8 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 
+/// Сонгосон саналыг баталгаажуулах: хүлээн авах хэлбэр, дүн.
+/// "Баталгаажуулах" дарсны дараа дэлгүүрийн данс, гүйлгээний утга `/order-transfer`-т харагдана.
 class PaymentPage extends GetView<PaymentController> {
   const PaymentPage({super.key});
 
@@ -25,10 +28,7 @@ class PaymentPage extends GetView<PaymentController> {
           builder: (_) {
             final o = controller.offer;
             return Scaffold(
-              appBar: const BackHeader(
-                'Төлбөр',
-                eyebrow: 'Захиалга баталгаажуулах',
-              ),
+              appBar: const BackHeader('Баталгаажуулах', eyebrow: 'Захиалга'),
               body: ListView(
                 padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
                 children: [
@@ -74,21 +74,67 @@ class PaymentPage extends GetView<PaymentController> {
                       ],
                     ),
                   ],
-                  _title('Төлбөрийн хэлбэр'),
-                  for (final (i, m) in PaymentController.methods.indexed) ...[
-                    _method(i, m),
+                  if (!controller.pickup) ...[
                     SizedBox(height: 10.h),
+                    Row(
+                      children: [
+                        Icon(
+                          Iconsax.location,
+                          color: controller.deliveryAddress == null
+                              ? C.orange
+                              : C.muted,
+                          size: 15.sp,
+                        ),
+                        SizedBox(width: 6.w),
+                        Expanded(
+                          child: Text(
+                            controller.deliveryAddress == null
+                                ? 'Хүргэлтийн хаяг бүртгээгүй'
+                                : '${controller.deliveryAddress!.title} · '
+                                      '${controller.deliveryAddress!.detail}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: controller.deliveryAddress == null
+                                  ? C.orange
+                                  : C.muted,
+                              fontSize: 12.sp,
+                            ),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: _pickAddress,
+                          style: TextButton.styleFrom(
+                            foregroundColor: C.orange,
+                            padding: EdgeInsets.symmetric(horizontal: 8.w),
+                            minimumSize: const Size(minTapSize, minTapSize),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
+                          child: Text(
+                            controller.deliveryAddress == null
+                                ? 'Нэмэх'
+                                : 'Солих',
+                            style: TextStyle(
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
+                  _title('Төлбөрийн хэлбэр'),
+                  _transferInfo(),
                   _title('Төлбөрийн задаргаа'),
                   AppCard(
                     padding: EdgeInsets.all(18.r),
                     child: Column(
                       children: [
-                        _row('Сэлбэг', money(o.price)),
+                        _row('Сэлбэгийн төлбөр', money(o.price)),
                         SizedBox(height: 12.h),
                         _row(
                           'Хүргэлт',
-                          controller.pickup ? 'Үнэгүй' : 'Дэлгүүртэй тохирно',
+                          controller.pickup ? 'Үнэгүй' : 'Дэлгүүртэй тусад нь',
                           muted: true,
                         ),
                         Padding(
@@ -96,11 +142,23 @@ class PaymentPage extends GetView<PaymentController> {
                           child: const Divider(height: 1, color: C.border),
                         ),
                         _row(
-                          'Нийт төлөх',
+                          'Одоо шилжүүлэх',
                           money(o.price),
                           accent: true,
                           big: true,
                         ),
+                        if (!controller.pickup) ...[
+                          SizedBox(height: 10.h),
+                          Text(
+                            'Хүргэлтийн төлбөрийг дэлгүүртэй тусад нь тохирч, '
+                            'шууд төлнө. Энэ дүнд ороогүй.',
+                            style: TextStyle(
+                              color: C.muted,
+                              fontSize: 11.5.sp,
+                              height: 1.4,
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ),
@@ -121,7 +179,7 @@ class PaymentPage extends GetView<PaymentController> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Нийт',
+                              'Шилжүүлэх дүн',
                               style: TextStyle(color: C.muted, fontSize: 12.sp),
                             ),
                             SizedBox(height: 2.h),
@@ -138,8 +196,8 @@ class PaymentPage extends GetView<PaymentController> {
                         SizedBox(width: 20.w),
                         Expanded(
                           child: PrimaryButton(
-                            'Төлөх',
-                            onPressed: controller.pay,
+                            'Баталгаажуулах',
+                            onPressed: controller.confirm,
                           ),
                         ),
                       ],
@@ -150,6 +208,119 @@ class PaymentPage extends GetView<PaymentController> {
             );
           },
         );
+
+  /// Хүргэлтийн хаяг сонгох / шинээр нэмэх.
+  void _pickAddress() {
+    AppSheet.show(
+      Builder(
+        builder: (context) => SafeArea(
+          child: SingleChildScrollView(
+            padding: EdgeInsets.fromLTRB(20.w, 12.h, 20.w, 20.h),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Center(child: SheetHandle()),
+                SizedBox(height: 18.h),
+                Text(
+                  'Хүргэлтийн хаяг',
+                  style: TextStyle(
+                    fontSize: 16.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                SizedBox(height: 6.h),
+                Text(
+                  'Захиалгыг аль хаяг дээр хүргэх вэ?',
+                  style: TextStyle(color: C.muted, fontSize: 12.sp),
+                ),
+                SizedBox(height: 16.h),
+                if (controller.addresses.isEmpty)
+                  Text(
+                    'Одоогоор хаяг бүртгэгдээгүй байна.',
+                    style: TextStyle(color: C.orange, fontSize: 13.sp),
+                  ),
+                for (final a in controller.addresses) ...[
+                  _addressOption(a),
+                  SizedBox(height: 10.h),
+                ],
+                SizedBox(height: 4.h),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlineBtn(
+                    '+ Шинэ хаяг нэмэх',
+                    onPressed: () {
+                      popRoute();
+                      controller.manageAddress();
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addressOption(Address a) {
+    final on = controller.deliveryAddress?.id == a.id;
+    return AppCard(
+      color: on ? C.orangeDark : C.card,
+      borderColor: on ? C.orange : C.border,
+      onTap: () {
+        controller.selectAddress(a);
+        popRoute();
+      },
+      child: Row(
+        children: [
+          Icon(Iconsax.location, color: on ? C.orange : C.muted, size: 20.sp),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        a.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13.sp,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (a.isDefault) ...[
+                      SizedBox(width: 8.w),
+                      Text(
+                        'Үндсэн',
+                        style: TextStyle(
+                          color: C.orange,
+                          fontSize: 11.sp,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+                SizedBox(height: 3.h),
+                Text(
+                  a.detail,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: C.muted, fontSize: 12.sp),
+                ),
+              ],
+            ),
+          ),
+          if (on) Icon(Iconsax.tick_circle, color: C.orange, size: 20.sp),
+        ],
+      ),
+    );
+  }
 
   Widget _title(String t) => Padding(
     padding: EdgeInsets.only(top: 26.h, bottom: 12.h),
@@ -170,7 +341,7 @@ class PaymentPage extends GetView<PaymentController> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                Get.find<AppController>().requestTitle,
+                controller.title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
@@ -255,52 +426,43 @@ class PaymentPage extends GetView<PaymentController> {
     ),
   );
 
-  Widget _method(int i, (String, String, String, String?, String) m) {
-    final on = controller.method == i;
-    return AppCard(
-      color: on ? C.orangeDark : C.card,
-      borderColor: on ? C.orange : C.border,
-      onTap: () => controller.setMethod(i),
-      child: Row(
-        children: [
-          PaymentBadge(m.$1, asset: m.$4, size: 46.r),
-          SizedBox(width: 14.w),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  m.$2,
-                  style: TextStyle(
-                    fontSize: 13.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  controller.subtitle(i),
-                  style: TextStyle(color: C.muted, fontSize: 12.sp),
-                ),
-              ],
-            ),
+  /// Дэлгүүрийн данс руу шууд шилжүүлэх тайлбар (төлбөрийн систем дамжихгүй).
+  Widget _transferInfo() => AppCard(
+    color: C.orangeDark,
+    borderColor: C.orange,
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 46.r,
+          height: 46.r,
+          decoration: BoxDecoration(
+            color: C.orange.withValues(alpha: .15),
+            shape: BoxShape.circle,
           ),
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 180),
-            width: 26.r,
-            height: 26.r,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: on ? C.orange : Colors.transparent,
-              border: Border.all(color: on ? C.orange : C.muted, width: 2),
-            ),
-            child: on
-                ? Icon(Icons.check_rounded, color: Colors.black, size: 16.sp)
-                : null,
+          child: Icon(Iconsax.bank, color: C.orange, size: 22.sp),
+        ),
+        SizedBox(width: 14.w),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Дэлгүүрийн данс руу шилжүүлэх',
+                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
+              ),
+              SizedBox(height: 4.h),
+              Text(
+                'Баталгаажуулсны дараа дэлгүүрийн нэр, утас, хаяг, дансны '
+                'дугаар болон гүйлгээний утга харагдана.',
+                style: TextStyle(color: C.muted, fontSize: 12.sp, height: 1.4),
+              ),
+            ],
           ),
-        ],
-      ),
-    );
-  }
+        ),
+      ],
+    ),
+  );
 
   Widget _row(
     String k,

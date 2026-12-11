@@ -7,12 +7,16 @@ class Chip2 extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
   final IconData? icon;
+
+  /// Сонгогдоогүй үеийн дүрсний өнгө (анхдагч нь текстийн өнгө).
+  final Color? iconColor;
   const Chip2(
     this.label, {
     super.key,
     this.selected = false,
     this.onTap,
     this.icon,
+    this.iconColor,
   });
 
   @override
@@ -35,7 +39,11 @@ class Chip2 extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16.sp, color: selected ? C.orange : C.text),
+              Icon(
+                icon,
+                size: 16.sp,
+                color: selected ? C.orange : (iconColor ?? C.text),
+              ),
               SizedBox(width: 8.w),
             ],
             Flexible(

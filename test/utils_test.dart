@@ -54,6 +54,15 @@ void main() {
       expect(parseMoney(''), 0);
     });
 
+    test('MoneyInputFormatter хэт урт тоонд хуучин утгаа үлдээнэ', () {
+      const old = TextEditingValue(text: '1,000');
+      final r = MoneyInputFormatter().formatEditUpdate(
+        old,
+        const TextEditingValue(text: '12345678901234567890123'),
+      );
+      expect(r.text, '1,000');
+    });
+
     test('MoneyInputFormatter мянгатын таслал тавина', () {
       final r = MoneyInputFormatter().formatEditUpdate(
         TextEditingValue.empty,

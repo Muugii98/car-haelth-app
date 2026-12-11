@@ -78,18 +78,18 @@ class RequestCardsSkeleton extends StatelessWidget {
   );
 }
 
-/// "Түгээмэл сэлбэг" chip-үүдийн skeleton.
-class ChipsSkeleton extends StatelessWidget {
+/// Нүүрний түгээмэл сэлбэгийн хавтангууд (нэг мөрөнд [count]).
+class PartTilesSkeleton extends StatelessWidget {
   final int count;
-  const ChipsSkeleton({super.key, this.count = 6});
+  const PartTilesSkeleton({super.key, this.count = 3});
 
   @override
-  Widget build(BuildContext context) => Wrap(
-    spacing: 10.w,
-    runSpacing: 10.h,
+  Widget build(BuildContext context) => Row(
     children: [
-      for (var i = 0; i < count; i++)
-        skBox([150, 90, 120, 130, 160, 100][i % 6].w, 44.h, r: 22.r),
+      for (var i = 0; i < count; i++) ...[
+        if (i > 0) SizedBox(width: 10.w),
+        Expanded(child: skBox(double.infinity, 76.h, r: 16.r)),
+      ],
     ],
   );
 }

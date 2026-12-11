@@ -63,25 +63,28 @@ class MainPage extends GetView<MainController> {
   Widget _tab((IconData, IconData, String) it, int k, int current) {
     final on = k == current;
     return Expanded(
-      child: InkWell(
-        onTap: () => controller.updateTabSelection(k),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(height: 3, color: on ? C.orange : Colors.transparent),
-            SizedBox(height: 10.h),
-            Icon(on ? it.$2 : it.$1, color: on ? C.orange : C.muted),
-            SizedBox(height: 4.h),
-            Text(
-              it.$3,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                color: on ? C.orange : C.muted,
+      child: Semantics(
+        selected: on,
+        child: InkWell(
+          onTap: () => controller.updateTabSelection(k),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(height: 3, color: on ? C.orange : Colors.transparent),
+              SizedBox(height: 10.h),
+              Icon(on ? it.$2 : it.$1, color: on ? C.orange : C.muted),
+              SizedBox(height: 4.h),
+              Text(
+                it.$3,
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  color: on ? C.orange : C.muted,
+                ),
               ),
-            ),
-            SizedBox(height: 10.h),
-          ],
+              SizedBox(height: 10.h),
+            ],
+          ),
         ),
       ),
     );
@@ -136,4 +139,13 @@ class _RequestButtonLocation extends FloatingActionButtonLocation {
     (g.scaffoldSize.width - g.floatingActionButtonSize.width) / 2,
     g.scaffoldSize.height - bottomGap - g.floatingActionButtonSize.height,
   );
+
+  // Таб солих бүрт шинэ instance үүсдэг. Тэнцүү гэж үзэхгүй бол Scaffold
+  // байрлал өөрчлөгдлөө гэж үзээд товчийг анивчуулж (scale/fade) хөдөлгөнө.
+  @override
+  bool operator ==(Object other) =>
+      other is _RequestButtonLocation && other.bottomGap == bottomGap;
+
+  @override
+  int get hashCode => bottomGap.hashCode;
 }

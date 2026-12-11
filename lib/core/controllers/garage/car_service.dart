@@ -1,4 +1,3 @@
-import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/models/car/car_model.dart';
 import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/utils/json.dart';
@@ -60,9 +59,10 @@ class CarService extends GetxController {
     return true;
   }
 
-  /// Шинэ машин хадгалаад жагсаалтыг шинэчилнэ. Амжилттай бол гараж руу
-  /// (нүүр стек рүү буцаж, гаражийн таб) шилжинэ; үгүй бол алдааны dialog.
-  Future<void> saveAndOpenGarage(Car c) async {
+  /// Шинэ машин хадгалаад жагсаалтыг шинэчилнэ. Амжилттай бол зөвхөн машин
+  /// нэмэх хуудсуудыг хааж, дуудсан газар руу (гараж, хүсэлт, ангилал) буцна:
+  /// хүсэлтийн бичсэн текст, зураг алга болохгүй. Үгүй бол алдааны dialog.
+  Future<void> saveAndReturn(Car c) async {
     final e = _epoch;
     showLoading();
     final res = await _http.postNotShowError('/api/car/save', c.toJson());
@@ -77,9 +77,10 @@ class CarService extends GetxController {
       );
       return;
     }
-    Get.until((r) => r.isFirst);
-    Get.find<MainController>().updateTabSelection(MainController.garageIndex);
+    Get.until((r) => r.isFirst || !_addCarRoutes.contains(r.settings.name));
   }
+
+  static const _addCarRoutes = {'/add-car', '/add-car-custom'};
 
   /// Гарах үед цэвэрлэнэ.
   void reset() {

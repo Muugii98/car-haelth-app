@@ -107,7 +107,7 @@ class ShopProductsController extends GetxController {
     hideLoading();
     _saving = false;
     update();
-    Get.back(); // sheet-ийг хаана
+    popRoute(); // sheet-ийг хаана
   }
 
   Future<void> _fail(String? message) async {

@@ -9,13 +9,27 @@ class GarageController extends GetxController {
   final NetworkUtil _http = Get.find();
 
   List<Car> get cars => CarService.to.cars;
-  int active = 0;
+
+  /// Идэвхтэй (default) машины индекс; [cars]-аас үргэлж шинээр тооцно.
+  int get active {
+    final i = cars.indexWhere((c) => c.isDefault);
+    return i < 0 ? 0 : i;
+  }
+
   bool loading = true;
 
   @override
   void onInit() {
     super.onInit();
+    // Машины жагсаалт хаанаас ч өөрчлөгдсөн (машин нэмэх, logout) гараж шинэчлэгдэнэ.
+    CarService.to.addListener(update);
     load();
+  }
+
+  @override
+  void onClose() {
+    CarService.to.removeListener(update);
+    super.onClose();
   }
 
   /// Ачаалал амжилтгүй болсон (сүлжээгүй г.м.): хоосон гараж гэж харуулахгүй.
@@ -23,7 +37,6 @@ class GarageController extends GetxController {
 
   Future<void> load({bool force = false}) async {
     await CarService.to.load(force: force);
-    _syncActive();
     loading = false;
     update();
   }
@@ -37,14 +50,8 @@ class GarageController extends GetxController {
   /// Хариуг [CarService]-д хэрэгжүүлнэ: нүүр, ангилал, хүсэлт бүгд шинэчлэгдэнэ.
   bool _apply(dynamic res, int epoch) {
     if (!CarService.to.apply(res, epoch: epoch)) return false;
-    _syncActive();
     update();
     return true;
-  }
-
-  void _syncActive() {
-    final i = cars.indexWhere((c) => c.isDefault);
-    active = i < 0 ? 0 : i;
   }
 
   void openAddCar() => Get.toNamed('/add-car');

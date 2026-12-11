@@ -1,5 +1,6 @@
 import 'package:car_health/core/controllers/garage/car_service.dart';
 import 'package:car_health/core/utils/network_util.dart';
+import 'package:car_health/core/utils/push_service.dart';
 import 'package:car_health/app.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/app_controller.dart';
@@ -17,6 +18,8 @@ Future<void> main() async {
   // алдагдахгүйн тулд бүрэн унтраана.
   if (kReleaseMode) debugPrint = (String? message, {int? wrapWidth}) {};
   SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.light);
+  // Утасны мэдэгдэл (Firebase Cloud Messaging). Тохируулаагүй бол чимээгүй алгасагдана.
+  await PushService.init();
   Get.put(NetworkUtil(baseUrl: baseUrl));
   Get.put(AppController());
   Get.put(CarService(), permanent: true);

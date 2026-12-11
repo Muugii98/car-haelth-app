@@ -20,6 +20,11 @@ class RegisterController extends GetxController {
   bool agreed = false;
   bool agreeError = false;
 
+  // TODO(business-signup): Дэлгүүр, засварын газрыг одоогоор зөвхөн админ панелаас
+  // бүртгэнэ (банкны данс аюулгүй байдлын улмаас). Аппаас бүртгүүлэхийг дахин
+  // нээх бол true болгоно.
+  static const businessSignup = false;
+
   // ---- Эрх сонгох (roles хүснэгтээс: /api/auth/role) ----
   var roles = <AppRole>[];
   bool rolesLoading = true;
@@ -47,7 +52,10 @@ class RegisterController extends GetxController {
     update();
     final res = await ApiCache.get(_http, '/api/auth/role');
     if (res is Map && res['status'] == true) {
-      roles = jsonList(res['data'], AppRole.fromJson);
+      roles = [
+        for (final r in jsonList(res['data'], AppRole.fromJson))
+          if (businessSignup || !r.isBusiness) r,
+      ];
       // Нэг л сонголттой бол өөрөө сонгоно; өөрөөр хэрэглэгчийн эрхийг анхдагчаар сонгоно.
       roleId ??= roles.where((r) => r.id == Roles.user).firstOrNull?.id;
     } else {
@@ -95,6 +103,7 @@ class RegisterController extends GetxController {
       return;
     }
     if (!ok || !agreed) return;
+    NetworkUtil.clearExpired();
     loading = true;
     update();
     final res = await runWithLoading(
@@ -139,7 +148,7 @@ class RegisterController extends GetxController {
     );
   }
 
-  void openLogin() => Get.back();
+  void openLogin() => popRoute();
 
   @override
   void onClose() {

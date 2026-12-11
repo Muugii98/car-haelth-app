@@ -13,9 +13,13 @@ import 'package:iconsax/iconsax.dart';
 class ShopProfilePage extends GetView<ShopDashboardController> {
   const ShopProfilePage({super.key});
 
-  static const _items = [
-    (Iconsax.shop, 'Дэлгүүрийн мэдээлэл', '/shop-info'),
-    (Iconsax.box, 'Барааны жагсаалт', '/shop-products'),
+  List<(IconData, String, String)> _items(AppController app) => [
+    (Iconsax.shop, '${app.businessOf} мэдээлэл', '/shop-info'),
+    (
+      Iconsax.box,
+      app.isRepair ? 'Үйлчилгээ, барааны жагсаалт' : 'Барааны жагсаалт',
+      '/shop-products',
+    ),
     (Iconsax.notification, 'Мэдэгдэл', '/notifications'),
     (Iconsax.message_question, 'Тусламж', '/help'),
   ];
@@ -71,7 +75,7 @@ class ShopProfilePage extends GetView<ShopDashboardController> {
                       SizedBox(height: 2.h),
                       Text(
                         app.shopAddress.isEmpty
-                            ? '${app.userName} · ${app.phone}'
+                            ? '${app.displayName} · ${app.phone}'
                             : '${app.shopAddress} · ${app.phone}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -94,7 +98,7 @@ class ShopProfilePage extends GetView<ShopDashboardController> {
               type: MaterialType.transparency,
               child: Column(
                 children: [
-                  for (final (i, it) in _items.indexed) ...[
+                  for (final (i, it) in _items(app).indexed) ...[
                     ListTile(
                       onTap: () => Get.toNamed(it.$3),
                       contentPadding: EdgeInsets.symmetric(
@@ -114,7 +118,7 @@ class ShopProfilePage extends GetView<ShopDashboardController> {
                         color: C.muted,
                       ),
                     ),
-                    if (i < _items.length - 1)
+                    if (i < _items(app).length - 1)
                       const Divider(height: 1, color: C.border),
                   ],
                 ],

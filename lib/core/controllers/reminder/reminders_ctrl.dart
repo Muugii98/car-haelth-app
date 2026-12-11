@@ -21,6 +21,31 @@ class RemindersController extends GetxController {
     'Бусад',
   ];
   static const _legacyKey = 'reminders';
+
+  /// Хуучин хувилбар бүх хэрэглэгчийн сануулгыг нэг түлхүүрт (`reminders`)
+  /// хадгалдаг байсан. Шинэчлэлтийн үед нэвтэрсэн байсан (session сэргээгдсэн)
+  /// хэрэглэгчийнх гэж үзэж [phone]-д шилжүүлнэ; өөр хэрэглэгчид очихгүй.
+  static Future<void> claimLegacy(String phone) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final legacy = prefs.getString(_legacyKey);
+      if (legacy == null) return;
+      final key = 'reminders:$phone';
+      if (phone.isNotEmpty && prefs.getString(key) == null) {
+        await prefs.setString(key, legacy);
+      }
+      await prefs.remove(_legacyKey);
+    } catch (_) {}
+  }
+
+  /// Шинээр нэвтрэхэд эзэн нь тодорхойгүй хуучин сануулгыг устгана.
+  static Future<void> dropLegacy() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_legacyKey);
+    } catch (_) {}
+  }
+
   final String _key = 'reminders:${appController.phone}';
 
   var items = <Reminder>[];
@@ -35,17 +60,7 @@ class RemindersController extends GetxController {
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      var raw = prefs.getString(_key);
-      // Хуучин хувилбар бүх хэрэглэгчийнхийг нэг түлхүүрт хадгалдаг байсан:
-      // анх нээсэн хэрэглэгчид шилжүүлээд хуучныг устгана.
-      final legacy = prefs.getString(_legacyKey);
-      if (legacy != null) {
-        if (raw == null) {
-          raw = legacy;
-          await prefs.setString(_key, legacy);
-        }
-        await prefs.remove(_legacyKey);
-      }
+      final raw = prefs.getString(_key);
       if (raw != null) {
         items = [...jsonList(jsonDecode(raw), Reminder.fromJson)];
         _sort();

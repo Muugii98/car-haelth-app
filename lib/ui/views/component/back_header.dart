@@ -1,8 +1,8 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:iconsax/iconsax.dart';
-import 'package:get/get.dart';
 
 class BackHeader extends StatelessWidget implements PreferredSizeWidget {
   final String title;
@@ -29,7 +29,7 @@ class BackHeader extends StatelessWidget implements PreferredSizeWidget {
               label: 'Буцах',
               child: InkWell(
                 customBorder: const CircleBorder(),
-                onTap: () => Get.back(),
+                onTap: () => popRoute(),
                 child: Container(
                   width: tapSize(44.r),
                   height: tapSize(44.r),

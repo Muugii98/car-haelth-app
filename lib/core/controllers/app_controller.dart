@@ -4,9 +4,11 @@ import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:car_health/core/utils/json.dart';
 import 'package:car_health/core/constants/roles.dart';
 import 'package:car_health/core/controllers/garage/car_service.dart';
+import 'package:car_health/core/controllers/reminder/reminders_ctrl.dart';
 import 'package:car_health/core/utils/api_cache.dart';
 import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/core/utils/upload.dart';
+import 'package:car_health/core/utils/push_service.dart';
 
 import 'dart:convert';
 
@@ -30,7 +32,11 @@ class AppController extends GetxController {
   /// Сүүлд илгээсэн хүсэлтийн гарчиг (төлбөрийн хуудсанд харагдана).
   String requestTitle = '';
 
+  /// Серверт хадгалсан нэр (хоосон байж болно): засах талбарт энэ орно.
   String userName = '';
+
+  /// Дэлгэцэнд харуулах нэр: нэргүй бол "Хэрэглэгч".
+  String get displayName => userName.isEmpty ? 'Хэрэглэгч' : userName;
   String? avatarPath;
   String phone = '';
   bool get loggedIn => phone.isNotEmpty;
@@ -47,6 +53,15 @@ class AppController extends GetxController {
   String shopContactPhone = '';
   String? shopLogoPath;
 
+  /// Хэрэглэгч төлбөрөө шууд шилжүүлэх данс. Гурвуулаа бөглөгдсөн байж санал илгээнэ.
+  String shopBankName = '';
+  String shopBankAccount = '';
+  String shopBankAccountName = '';
+  bool get shopHasBank =>
+      shopBankName.isNotEmpty &&
+      shopBankAccount.isNotEmpty &&
+      shopBankAccountName.isNotEmpty;
+
   // ---- Эрх: [Roles]-ийн товчлол ----
   static const roleUser = Roles.user;
   static const roleShop = Roles.shop;
@@ -57,6 +72,12 @@ class AppController extends GetxController {
   /// Дэлгүүр эсвэл засварын газар (`shops` хүснэгтэд бүртгэлтэй бизнес).
   bool get isShop => Roles.isBusiness(role);
   bool get isRepair => role == roleRepair;
+
+  /// Бизнесийн төрлийн нэр (UI-ийн үгэнд): засварын газар эсвэл дэлгүүр.
+  String get businessName => isRepair ? 'Засварын газар' : 'Дэлгүүр';
+
+  /// Харьяалахын тийн ялгал: "Засварын газрын", "Дэлгүүрийн".
+  String get businessOf => isRepair ? 'Засварын газрын' : 'Дэлгүүрийн';
 
   /// Эрхэд тохирох үндсэн дэлгэц. Апп-д нэвтрэх эрхгүй бол null.
   static String? homeRouteOf(int role) => switch (role) {
@@ -76,17 +97,20 @@ class AppController extends GetxController {
     this.phone = phone;
     shopName = shop ?? '';
     shopAddress = address ?? '';
-    userName = (name == null || name.isEmpty) ? 'Хэрэглэгч' : name;
+    userName = name ?? '';
     update();
   }
 
   /// Backend-ийн {data, token} хариугаар нэвтэрнэ.
   Future<void> loginFromApi(Map<String, dynamic> res) async {
     await ApiCache.clear(); // өмнөх хэрэглэгчийн кэшийг цэвэрлэнэ
+    await RemindersController.dropLegacy();
     final u = res['data'] is Map ? res['data'] as Map : const {};
     await _setToken(strOrNull(res['token']));
     await _saveSession(u);
     applyUser(u);
+    // Нэвтэрсний дараа push токеныг хэрэглэгчтэй холбоно.
+    unawaited(PushService.register());
   }
 
   /// Login/register-ийн амжилттай хариугаар нэвтэрч, эрхэд тохирох нүүр
@@ -131,7 +155,7 @@ class AppController extends GetxController {
       await showResultDialog(success: false, title: 'Алдаа гарлаа');
       return;
     }
-    Get.back();
+    popRoute();
     await showResultDialog(
       success: true,
       title: '${res['msg'] ?? 'Амжилттай хадгаллаа'}',
@@ -157,6 +181,9 @@ class AppController extends GetxController {
     shopLogoPath = _nonEmpty(shop?['logo']);
     shopDescription = '${shop?['description'] ?? ''}';
     shopContactPhone = '${shop?['contact_phone'] ?? ''}';
+    shopBankName = '${shop?['bank_name'] ?? ''}';
+    shopBankAccount = '${shop?['bank_account'] ?? ''}';
+    shopBankAccountName = '${shop?['bank_account_name'] ?? ''}';
     shopLat = double.tryParse('${shop?['lat'] ?? ''}');
     shopLng = double.tryParse('${shop?['lng'] ?? ''}');
     update();
@@ -222,13 +249,28 @@ class AppController extends GetxController {
         await _setToken(legacyToken);
         await _saveSession(u);
       }
-      final token = await _storage.read(key: 'jwt');
+      // Android-д апп буцааж гаргаад дахин нээхэд secure storage заримдаа
+      // хариу өгөхгүй гацдаг: хугацаа хэтэрвэл сессийг устгалгүй login руу.
+      final String? token;
+      try {
+        token = await _storage
+            .read(key: 'jwt')
+            .timeout(const Duration(seconds: 5));
+      } on TimeoutException {
+        return null;
+      }
       if (token == null || token.isEmpty) {
         await _clearSession();
         return null;
       }
 
-      final me = await _http.getWithStatus('/api/auth/me');
+      // Сервер хариу өгөхгүй удвал офлайн гэж үзээд хадгалсан өгөгдлөөр үргэлжилнэ.
+      final me = await _http
+          .getWithStatus('/api/auth/me')
+          .timeout(
+            const Duration(seconds: 10),
+            onTimeout: () => const NetResult(null, null),
+          );
       final code = me.code;
       final fresh = me.data;
       if (code == 401 || code == 403) {
@@ -254,6 +296,9 @@ class AppController extends GetxController {
         await _clearSession();
         return null;
       }
+      await RemindersController.claimLegacy(phone);
+      // Апп дахин нээгдэхэд токеныг шинэчилнэ (токен сольсон байж болно).
+      unawaited(PushService.register());
       return route;
     } catch (_) {
       await _clearSession();
@@ -290,6 +335,8 @@ class AppController extends GetxController {
   /// хүлээнэ (дуудагч `await` хийж болно).
   Future<void> logout() async {
     final pending = Future.wait([ApiCache.clear(), _clearSession()]);
+    // Энэ утас руу цаашид мэдэгдэл явуулахгүй.
+    unawaited(PushService.unregister());
     phone = '';
     userName = '';
     avatarPath = null;
@@ -298,6 +345,7 @@ class AppController extends GetxController {
     shopLat = shopLng = null;
     shopDescription = '';
     shopContactPhone = '';
+    shopBankName = shopBankAccount = shopBankAccountName = '';
     role = roleUser;
     shopLogoPath = null;
     balance = 0;

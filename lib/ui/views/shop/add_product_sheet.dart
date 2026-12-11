@@ -99,7 +99,8 @@ class AddProductSheet extends StatelessWidget {
         20.w,
         20.h,
         20.w,
-        MediaQuery.of(context).viewInsets.bottom + 20.h,
+        // Гарын өндрийг Get.bottomSheet өөрөө нэмдэг (давхар тооцвол товч дээш хөөгдөнө).
+        20.h,
       ),
       // Доод системийн зурвас (home indicator)-аас товчийг холдуулна.
       child: SafeArea(

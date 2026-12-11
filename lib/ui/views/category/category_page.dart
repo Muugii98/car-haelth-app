@@ -133,7 +133,7 @@ class CategoryPage extends GetView<CategoryController> {
           gradient: const LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment.bottomCenter,
-            colors: [C.surface3, Color(0xFF121212)],
+            colors: [C.surface3, C.surface4],
           ),
         ),
         child: InkWell(

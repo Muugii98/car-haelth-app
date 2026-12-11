@@ -1,3 +1,4 @@
+import 'package:car_health/core/constants/controllers.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
@@ -21,7 +22,10 @@ class ShopProductsPage extends GetView<ShopProductsController> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: const BackHeader('Барааны жагсаалт', eyebrow: 'Дэлгүүр'),
+    appBar: BackHeader(
+      appController.isRepair ? 'Үйлчилгээ, бараа' : 'Барааны жагсаалт',
+      eyebrow: appController.businessName,
+    ),
     body: GetBuilder<ShopProductsController>(
       builder: (_) => controller.loading
           ? skPage([const ProductCardsSkeleton()])

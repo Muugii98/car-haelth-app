@@ -51,10 +51,11 @@ class CarCard extends StatelessWidget {
                         color: C.orange,
                         borderRadius: BorderRadius.circular(12.r),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Идэвхтэй',
                         style: TextStyle(
                           color: C.onBrand,
+                          fontSize: 12.sp,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -93,7 +94,10 @@ class _Spec extends StatelessWidget {
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(k, style: const TextStyle(color: C.muted)),
+        Text(
+          k,
+          style: TextStyle(color: C.muted, fontSize: 13.sp),
+        ),
         SizedBox(height: 4.h),
         Text(
           v.isEmpty ? '—' : v,

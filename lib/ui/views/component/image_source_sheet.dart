@@ -1,8 +1,8 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -12,14 +12,9 @@ void showImageSourceSheet({
   required void Function(ImageSource source) onPick,
   VoidCallback? onRemove,
   String removeLabel = 'Зураг устгах',
-}) => Get.bottomSheet(
+}) => AppSheet.show(
   Container(
     padding: EdgeInsets.fromLTRB(18.w, 10.h, 18.w, 8.h),
-    decoration: BoxDecoration(
-      color: C.card,
-      borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-      border: const Border(top: BorderSide(color: C.border)),
-    ),
     child: SafeArea(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -36,7 +31,7 @@ void showImageSourceSheet({
             icon: Iconsax.gallery,
             label: 'Зургийн сангаас сонгох',
             onTap: () {
-              Get.back();
+              popRoute();
               onPick(ImageSource.gallery);
             },
           ),
@@ -45,7 +40,7 @@ void showImageSourceSheet({
             icon: Iconsax.camera,
             label: 'Камераар авах',
             onTap: () {
-              Get.back();
+              popRoute();
               onPick(ImageSource.camera);
             },
           ),
@@ -56,7 +51,7 @@ void showImageSourceSheet({
               label: removeLabel,
               color: C.danger,
               onTap: () {
-                Get.back();
+                popRoute();
                 onRemove();
               },
             ),
@@ -66,7 +61,6 @@ void showImageSourceSheet({
       ),
     ),
   ),
-  backgroundColor: Colors.transparent,
 );
 
 class _Option extends StatelessWidget {

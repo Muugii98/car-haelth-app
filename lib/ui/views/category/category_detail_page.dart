@@ -1,4 +1,3 @@
-import 'package:car_health/core/constants/theme.dart';
 import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:car_health/core/models/category/category_model.dart';
 import 'package:car_health/core/constants/values.dart';
@@ -10,9 +9,10 @@ import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/ui/views/component/dashed_button.dart';
 import 'package:car_health/ui/views/component/icon_box.dart';
 import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/search_field.dart';
+import 'package:car_health/ui/views/component/chip_component.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:iconsax/iconsax.dart';
 
 class CategoryDetailPage extends GetView<CategoryDetailController> {
   const CategoryDetailPage({super.key});
@@ -31,22 +31,7 @@ class CategoryDetailPage extends GetView<CategoryDetailController> {
               return ListView(
                 padding: EdgeInsets.fromLTRB(20.w, 16.h, 20.w, 24.h),
                 children: [
-                  TextField(
-                    controller: controller.search,
-                    decoration: InputDecoration(
-                      hintText: 'Сэлбэг хайх',
-                      hintStyle: const TextStyle(color: C.muted),
-                      prefixIcon: const Icon(
-                        Iconsax.search_normal_1,
-                        color: C.orange,
-                      ),
-                      filled: true,
-                      fillColor: C.card,
-                      contentPadding: EdgeInsets.symmetric(vertical: 16.h),
-                      enabledBorder: inputBorder(C.orange, 1, 18),
-                      focusedBorder: inputBorder(C.orange, 1.5, 18),
-                    ),
-                  ),
+                  SearchField('Сэлбэг хайх', controller: controller.search),
                   SizedBox(height: 12.h),
                   Text(
                     'Сэлбэг, байрлалаа сонговол хүсэлт бөглөгдсөн байдлаар нээгдэнэ.',
@@ -141,31 +126,13 @@ class CategoryDetailPage extends GetView<CategoryDetailController> {
             SizedBox(height: 10.h),
             Wrap(
               spacing: 10.w,
+              runSpacing: 10.h,
               children: [
                 for (final (k, t) in p.positions.indexed)
-                  GestureDetector(
+                  Chip2(
+                    t,
+                    selected: controller.position == k,
                     onTap: () => controller.setPosition(k),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 20.w,
-                        vertical: 10.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: controller.position == k ? C.orangeDark : C.bg,
-                        borderRadius: BorderRadius.circular(30.r),
-                        border: Border.all(
-                          color: controller.position == k ? C.orange : C.border,
-                        ),
-                      ),
-                      child: Text(
-                        t,
-                        style: TextStyle(
-                          fontSize: 13.sp,
-                          fontWeight: FontWeight.w700,
-                          color: controller.position == k ? C.orange : C.text,
-                        ),
-                      ),
-                    ),
                   ),
               ],
             ),

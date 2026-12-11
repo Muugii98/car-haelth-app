@@ -13,7 +13,8 @@ class AppSheet {
         isScrollControlled: scrollControlled,
         backgroundColor: C.card,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(24.r)),
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
+          side: const BorderSide(color: C.border),
         ),
       );
 }

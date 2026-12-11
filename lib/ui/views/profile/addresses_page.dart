@@ -81,20 +81,16 @@ class AddressesPage extends GetView<AddressesController> {
 
   void _openAdd() {
     controller.resetForm();
-    Get.bottomSheet(
-      // Builder: гар нээгдэх бүрд viewInsets шинэчлэгдэж sheet дээш өргөгдөнө.
+    AppSheet.show(
+      // Builder: sheet-ийн өөрийн context-оор хэмжээ авна.
       Builder(
         builder: (context) => Container(
-          decoration: BoxDecoration(
-            color: C.card,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(28.r)),
-            border: const Border(top: BorderSide(color: C.border)),
-          ),
           padding: EdgeInsets.fromLTRB(
             20.w,
             10.h,
             20.w,
-            MediaQuery.viewInsetsOf(context).bottom + 16.h,
+            // Гарын өндрийг Get.bottomSheet өөрөө нэмдэг (давхар тооцвол товч дээш хөөгдөнө).
+            16.h,
           ),
           child: SafeArea(
             child: SingleChildScrollView(
@@ -144,8 +140,6 @@ class AddressesPage extends GetView<AddressesController> {
           ),
         ),
       ),
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
     );
   }
 

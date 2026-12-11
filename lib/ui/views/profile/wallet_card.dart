@@ -135,7 +135,7 @@ class WalletCard extends StatelessWidget {
                     children: [
                       Flexible(
                         child: Text(
-                          app.userName,
+                          app.displayName,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -183,25 +183,8 @@ class WalletCard extends StatelessWidget {
           ),
         ],
       ),
-      SizedBox(height: 22.h),
-      Text(
-        'ДАНСНЫ ҮЛДЭГДЭЛ',
-        style: TextStyle(
-          color: Colors.white60,
-          fontSize: 11.sp,
-          letterSpacing: 1,
-        ),
-      ),
-      SizedBox(height: 6.h),
-      Text(
-        money(app.balance, zero: '0₮'),
-        style: TextStyle(
-          fontSize: 28.sp,
-          fontWeight: FontWeight.w800,
-          letterSpacing: .5,
-        ),
-      ),
-      SizedBox(height: 20.h),
+      // Дансны үлдэгдэл хасагдсан: backend үлдэгдэл буцаадаггүй (`TODO(top-up)`).
+      SizedBox(height: 18.h),
       Row(
         children: [
           // TODO(top-up): Данс цэнэглэх түр хаагдсан (backend үлдэгдэлгүй).

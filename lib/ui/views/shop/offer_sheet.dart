@@ -31,12 +31,13 @@ class OfferSheet extends StatelessWidget {
     ShopRequest request, {
     bool closePage = false,
   }) async {
+    if (!await controller.ensureBank()) return;
     controller.resetOffer();
     final msg = await AppSheet.show<String>(
       OfferSheet(controller: controller, request: request),
     );
     if (msg == null) return;
-    if (closePage) Get.back();
+    if (closePage) popRoute();
     await showResultDialog(success: true, title: msg);
   }
 
@@ -129,94 +130,111 @@ class OfferSheet extends StatelessWidget {
         20.w,
         20.h,
         20.w,
-        MediaQuery.of(context).viewInsets.bottom + 20.h,
+        // Гарын өндрийг Get.bottomSheet өөрөө нэмдэг (давхар тооцвол товч дээш хөөгдөнө).
+        20.h,
       ),
       // Доод системийн зурвас (home indicator)-аас товчийг холдуулна.
       child: SafeArea(
         top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                request.title,
-                style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
-              ),
-              if (request.photos.isNotEmpty) ...[
-                SizedBox(height: 14.h),
-                // Үнэ тооцохдоо зургийг томруулж харах боломжтой.
-                SizedBox(
-                  height: 76.r,
-                  child: ListView.separated(
-                    scrollDirection: Axis.horizontal,
-                    itemCount: request.photos.length,
-                    separatorBuilder: (_, _) => SizedBox(width: 10.w),
-                    itemBuilder: (_, i) => GestureDetector(
-                      onTap: () => PhotoViewerPage.open(request.photos, i),
-                      child: Container(
-                        width: 76.r,
+        // Товч scroll-оос гадуур: гар нээгдэхэд үргэлж гарын дээр харагдана,
+        // бусад агуулга багтахгүй бол дээрээ scroll хийгдэнэ.
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Flexible(
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      request.title,
+                      style: TextStyle(
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    if (request.photos.isNotEmpty) ...[
+                      SizedBox(height: 14.h),
+                      // Үнэ тооцохдоо зургийг томруулж харах боломжтой.
+                      SizedBox(
                         height: 76.r,
-                        clipBehavior: Clip.antiAlias,
-                        decoration: BoxDecoration(
-                          color: C.bg,
-                          borderRadius: BorderRadius.circular(14.r),
-                          border: Border.all(color: C.border),
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: request.photos.length,
+                          separatorBuilder: (_, _) => SizedBox(width: 10.w),
+                          itemBuilder: (_, i) => GestureDetector(
+                            onTap: () =>
+                                PhotoViewerPage.open(request.photos, i),
+                            child: Container(
+                              width: 76.r,
+                              height: 76.r,
+                              clipBehavior: Clip.antiAlias,
+                              decoration: BoxDecoration(
+                                color: C.bg,
+                                borderRadius: BorderRadius.circular(14.r),
+                                border: Border.all(color: C.border),
+                              ),
+                              child: PhotoImage(
+                                request.photos[i],
+                                width: 76.r,
+                                height: 76.r,
+                              ),
+                            ),
+                          ),
                         ),
-                        child: PhotoImage(
-                          request.photos[i],
-                          width: 76.r,
-                          height: 76.r,
+                      ),
+                      SizedBox(height: 6.h),
+                      Text(
+                        'Хүсэлтийн зураг · дарж томруулна',
+                        style: TextStyle(color: C.muted, fontSize: 11.sp),
+                      ),
+                    ],
+                    SizedBox(height: 16.h),
+                    _ownPhotos(),
+                    SizedBox(height: 16.h),
+                    TextField(
+                      controller: controller.price,
+                      onChanged: controller.onPriceChanged,
+                      keyboardType: TextInputType.number,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.digitsOnly,
+                        MoneyInputFormatter(),
+                      ],
+                      style: TextStyle(
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      decoration: InputDecoration(
+                        labelText: 'Үнэ',
+                        hintText: '85,000',
+                        errorText: controller.priceError,
+                        suffixText: '₮',
+                        suffixStyle: TextStyle(
+                          color: C.orange,
+                          fontSize: 16.sp,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        filled: true,
+                        fillColor: C.bg,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14.r),
+                          borderSide: const BorderSide(color: C.border),
                         ),
                       ),
                     ),
-                  ),
-                ),
-                SizedBox(height: 6.h),
-                Text(
-                  'Хүсэлтийн зураг · дарж томруулна',
-                  style: TextStyle(color: C.muted, fontSize: 11.sp),
-                ),
-              ],
-              SizedBox(height: 16.h),
-              _ownPhotos(),
-              SizedBox(height: 16.h),
-              TextField(
-                controller: controller.price,
-                onChanged: controller.onPriceChanged,
-                keyboardType: TextInputType.number,
-                inputFormatters: [
-                  FilteringTextInputFormatter.digitsOnly,
-                  MoneyInputFormatter(),
-                ],
-                style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w700),
-                decoration: InputDecoration(
-                  labelText: 'Үнэ',
-                  hintText: '85,000',
-                  errorText: controller.priceError,
-                  suffixText: '₮',
-                  suffixStyle: TextStyle(
-                    color: C.orange,
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  filled: true,
-                  fillColor: C.bg,
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14.r),
-                    borderSide: const BorderSide(color: C.border),
-                  ),
+                  ],
                 ),
               ),
-              SizedBox(height: 14.h),
-              SizedBox(
-                width: double.infinity,
-                child: PrimaryButton(
-                  'Санал илгээх',
-                  onPressed: () => controller.sendOffer(request),
-                ),
+            ),
+            SizedBox(height: 14.h),
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton(
+                'Санал илгээх',
+                onPressed: () => controller.sendOffer(request),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     ),

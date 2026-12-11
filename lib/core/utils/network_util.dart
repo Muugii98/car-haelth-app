@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode, debugPrint;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -61,8 +63,18 @@ class NetworkUtil extends GetxController {
   /// Санах ойд байгаа token. null бол secure storage-оос нэг удаа уншина.
   String? _token;
 
-  Future<String> _readToken() async =>
-      _token ??= await _storage.read(key: 'jwt') ?? '';
+  /// Storage гацвал (Android дахин нээхэд тохиолддог) хүсэлтийг бүхэлд нь
+  /// зогсоохгүй: 5 сек-ийн дараа token-гүй явуулна, санах ойд хадгалахгүй.
+  Future<String> _readToken() async {
+    if (_token != null) return _token!;
+    try {
+      return _token =
+          await _storage.read(key: 'jwt').timeout(const Duration(seconds: 5)) ??
+          '';
+    } on TimeoutException {
+      return '';
+    }
+  }
 
   /// Token-ийг санах ой болон secure storage-д шинэчилнэ (null/хоосон бол устгана).
   Future<void> setToken(String? token) async {
@@ -103,7 +115,11 @@ class NetworkUtil extends GetxController {
   void _onError(String method, String url, DioException e) {
     // Зөвхөн debug-д, body-гүй (утас, нэр, token агуулж болзошгүй).
     if (kDebugMode) {
-      debugPrint('$method $url -> ${e.response?.statusCode ?? e.type.name}');
+      // unknown үед жинхэнэ шалтгааныг (SocketException гэх мэт) харуулна.
+      final why = e.type == DioExceptionType.unknown ? ' (${e.error})' : '';
+      debugPrint(
+        '$method $url -> ${e.response?.statusCode ?? e.type.name}$why',
+      );
     }
     handleUnauthorized(e);
   }
@@ -114,7 +130,19 @@ class NetworkUtil extends GetxController {
     if (e.response?.statusCode != 401) return;
     final sent = e.requestOptions.extra[_tokenKey];
     if (sent is String && sent.isNotEmpty && sent == _token) {
+      _expiredAt = DateTime.now();
       onUnauthorized?.call();
     }
   }
+
+  static DateTime? _expiredAt;
+
+  /// Session саяхан (10 секундын дотор) дуусч, login руу шилжсэн эсэх. Тэр үед
+  /// замд байсан үйлдлүүдийн "Алдаа гарлаа" dialog-ийг харуулахгүй.
+  static bool get sessionJustExpired =>
+      _expiredAt != null &&
+      DateTime.now().difference(_expiredAt!) < const Duration(seconds: 10);
+
+  /// Хэрэглэгч дахин нэвтрэхийг оролдоход дуудна: тэр үеийн алдаа харагдана.
+  static void clearExpired() => _expiredAt = null;
 }

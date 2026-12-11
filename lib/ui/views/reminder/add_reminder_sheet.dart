@@ -85,7 +85,8 @@ class _AddReminderSheetState extends State<AddReminderSheet> {
       20.w,
       20.h,
       20.w,
-      MediaQuery.of(context).viewInsets.bottom + 20.h,
+      // Гарын өндрийг Get.bottomSheet өөрөө нэмдэг (давхар тооцвол товч дээш хөөгдөнө).
+      20.h,
     ),
     child: SafeArea(
       // Жижиг дэлгэцэнд гар нээлттэй үед багтахгүй бол гүйлгэнэ.

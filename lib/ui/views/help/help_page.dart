@@ -4,6 +4,7 @@ import 'package:car_health/core/controllers/help_ctrl.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/back_header.dart';
 import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/info_row.dart';
 import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -124,20 +125,6 @@ class HelpPage extends GetView<HelpController> {
       Clipboard.setData(ClipboardData(text: c.value));
       Get.snackbar(c.label, 'Хууллаа: ${c.value}');
     },
-    child: Row(
-      children: [
-        Icon(c.icon, color: C.orange),
-        SizedBox(width: 14.w),
-        Text(
-          c.label,
-          style: TextStyle(color: C.muted, fontSize: 13.sp),
-        ),
-        const Spacer(),
-        Text(
-          c.value,
-          style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
-        ),
-      ],
-    ),
+    child: InfoRow(c.icon, c.label, c.value),
   );
 }

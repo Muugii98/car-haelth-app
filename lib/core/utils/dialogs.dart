@@ -4,6 +4,7 @@ library;
 
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/material.dart';
+import 'package:car_health/core/utils/network_util.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 
@@ -15,6 +16,9 @@ Future<void> showResultDialog({
   String buttonLabel = 'Ойлголоо',
   VoidCallback? onClose,
 }) async {
+  // Session дууссаны улмаас бүтэлгүйтсэн үйлдлийн алдааг login дэлгэц дээр
+  // харуулахгүй ("Нэвтрэх хугацаа дууссан" мессеж аль хэдийн гарсан).
+  if (!success && NetworkUtil.sessionJustExpired) return;
   final color = success ? C.success : C.danger;
   await Get.dialog(
     PopScope(
@@ -25,7 +29,7 @@ Future<void> showResultDialog({
         child: Container(
           padding: EdgeInsets.fromLTRB(22.w, 28.h, 22.w, 20.h),
           decoration: BoxDecoration(
-            color: C.card,
+            color: C.dialog,
             borderRadius: BorderRadius.circular(26.r),
             border: Border.all(color: color.withValues(alpha: .35)),
             boxShadow: [
@@ -102,7 +106,7 @@ Future<void> showResultDialog({
               SizedBox(height: 24.h),
               SizedBox(
                 width: double.infinity,
-                child: _DialogButton(buttonLabel, onPressed: Get.back),
+                child: _DialogButton(buttonLabel, onPressed: popRoute),
               ),
             ],
           ),
@@ -113,6 +117,16 @@ Future<void> showResultDialog({
     barrierColor: Colors.black.withValues(alpha: .7),
   );
   onClose?.call();
+}
+
+/// Дээд талын route-ийг (хуудас, sheet, dialog) хаана.
+///
+/// `Get.back()`-ийг орлоно: GetX 4-т snackbar харагдаж байх үед `Get.back()`
+/// route-ийг биш зөвхөн snackbar-ийг хаадаг тул sheet/хуудас нээлттэй үлдэж,
+/// буцаах утга алга болдог байсан.
+void popRoute<T extends Object?>([T? result]) {
+  final nav = Get.key.currentState;
+  if (nav != null && nav.canPop()) nav.pop<T>(result);
 }
 
 /// Одоо нээлттэй loading overlay (байхгүй бол null).
@@ -136,9 +150,9 @@ void showLoading() {
           width: 76.r,
           height: 76.r,
           decoration: BoxDecoration(
-            color: C.card,
+            color: C.dialog,
             borderRadius: BorderRadius.circular(20.r),
-            border: Border.all(color: C.border),
+            border: Border.all(color: C.dialogBorder),
             boxShadow: C.brandGlow,
           ),
           alignment: Alignment.center,
@@ -187,18 +201,26 @@ Future<bool> confirmDialog({
 }) async {
   final ok = await Get.dialog<bool>(
     AlertDialog(
-      backgroundColor: C.card,
+      backgroundColor: C.dialog,
+      surfaceTintColor: Colors.transparent,
+      shadowColor: Colors.black,
+      elevation: 24,
+      insetPadding: EdgeInsets.symmetric(horizontal: 28.w),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(26.r),
+        side: const BorderSide(color: C.dialogBorder),
+      ),
       title: Text(title),
       content: message == null
           ? null
           : Text(message, style: const TextStyle(color: C.muted)),
       actions: [
         TextButton(
-          onPressed: () => Get.back(result: false),
+          onPressed: () => popRoute(false),
           child: Text(cancelLabel, style: const TextStyle(color: C.muted)),
         ),
         TextButton(
-          onPressed: () => Get.back(result: true),
+          onPressed: () => popRoute(true),
           child: Text(
             confirmLabel,
             style: TextStyle(color: danger ? C.danger : C.orange),

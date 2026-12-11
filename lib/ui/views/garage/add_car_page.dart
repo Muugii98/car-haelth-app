@@ -10,6 +10,7 @@ import 'package:car_health/ui/views/component/icon_box.dart';
 import 'package:car_health/ui/views/component/segment_tabs.dart';
 import 'package:car_health/ui/views/garage/add_car_widgets.dart';
 import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/load_error.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -231,21 +232,19 @@ class AddCarPage extends GetView<AddCarController> {
       SizedBox(height: 14.h),
       if (step == 0 && c.catalogLoading) const RadioRowsSkeleton(),
       if (step == 0 && !c.catalogLoading && carCatalog.isEmpty)
-        Padding(
-          padding: EdgeInsets.symmetric(vertical: 32.h),
-          child: Column(
-            children: [
-              Text(
-                c.catalogFailed
-                    ? 'Жагсаалтыг ачаалж чадсангүй'
-                    : 'Жагсаалт хоосон байна',
-                style: TextStyle(color: C.muted, fontSize: 13.sp),
+        c.catalogFailed
+            ? LoadError(
+                onRetry: c.loadCatalog,
+                message: 'Жагсаалтыг ачаалж чадсангүй',
+              )
+            : Padding(
+                padding: EdgeInsets.symmetric(vertical: 32.h),
+                child: Text(
+                  'Жагсаалт хоосон байна',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: C.muted, fontSize: 13.sp),
+                ),
               ),
-              SizedBox(height: 12.h),
-              OutlineBtn('Дахин оролдох', onPressed: c.loadCatalog),
-            ],
-          ),
-        ),
       if (step == 0)
         for (final m in carCatalog)
           RadioRow(m.name, null, c.make == m, () => c.pickMake(m)),

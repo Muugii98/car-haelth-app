@@ -103,5 +103,9 @@ class OffersController extends GetxController {
 
   void openDetail(Offer o) => Get.toNamed('/offer-detail', arguments: o);
 
-  void choose(Offer o) => Get.toNamed('/payment', arguments: o);
+  /// Сонгоогүй санал → баталгаажуулах хуудас. Аль хэдийн захиалга үүссэн бол
+  /// дэлгүүрийн данс, гүйлгээний утга харагдах шилжүүлгийн хуудас.
+  void choose(Offer o) => o.ordered
+      ? Get.toNamed('/order-transfer', arguments: o.orderId)
+      : Get.toNamed('/payment', arguments: o);
 }

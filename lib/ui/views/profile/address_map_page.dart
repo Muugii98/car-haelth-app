@@ -1,3 +1,4 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/theme.dart';
 import 'package:car_health/core/utils/json.dart';
@@ -22,11 +23,15 @@ import 'package:latlong2/latlong.dart';
 class AddressMapPage extends StatefulWidget {
   final double? lat, lng;
   final String initialAddress;
+
+  /// Доод panel-ийн гарчиг (хүргэлтийн хаяг, дэлгүүрийн байршил г.м.).
+  final String title;
   const AddressMapPage({
     super.key,
     this.lat,
     this.lng,
     this.initialAddress = '',
+    this.title = 'Хүргэлтийн байршил',
   });
 
   @override
@@ -70,6 +75,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
   void dispose() {
     _debounce?.cancel();
     _address.dispose();
+    _map.dispose();
     super.dispose();
   }
 
@@ -187,7 +193,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
       setState(() => _emptyError = true);
       return;
     }
-    Get.back(result: AddressPick(_center.latitude, _center.longitude, text));
+    popRoute(AddressPick(_center.latitude, _center.longitude, text));
   }
 
   @override
@@ -227,7 +233,7 @@ class _AddressMapPageState extends State<AddressMapPage> {
         Positioned(
           top: MediaQuery.of(context).padding.top + 12.h,
           left: 16.w,
-          child: _circle(Icons.arrow_back_rounded, Get.back, label: 'Буцах'),
+          child: _circle(Icons.arrow_back_rounded, popRoute, label: 'Буцах'),
         ),
         // GPS товч panel-ийн яг дээр: panel өндөр (алдаа, гар) өөрчлөгдсөн ч
         // хаагдахгүй.
@@ -315,12 +321,12 @@ class _AddressMapPageState extends State<AddressMapPage> {
           Center(child: const SheetHandle()),
           SizedBox(height: 16.h),
           Text(
-            'Хүргэлтийн байршил',
+            widget.title,
             style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.w800),
           ),
           SizedBox(height: 4.h),
           Text(
-            'Газрын зургийг хөдөлгөж pin-ийг хүссэн цэгтээ тавина уу',
+            'Газрын зургийг хөдөлгөж тэмдэглэгээг хүссэн цэгтээ тавина уу',
             style: TextStyle(color: C.muted, fontSize: 12.sp),
           ),
           SizedBox(height: 14.h),

@@ -10,6 +10,9 @@ class CarGeneration with IdEquality {
   final List<String> frames;
   final int start, end;
   final String engine, kind;
+
+  /// Одоо ч үйлдвэрлэгдэж байгаа үе (`year_end` хоосон ирсэн).
+  final bool ongoing;
   const CarGeneration(
     this.name,
     this.frames,
@@ -18,20 +21,29 @@ class CarGeneration with IdEquality {
     this.id = 0,
     this.engine = '',
     this.kind = 'Бензин',
+    this.ongoing = false,
   });
 
-  factory CarGeneration.fromJson(Map j) => CarGeneration(
-    '${j['name'] ?? ''}',
-    [for (final f in asList(j['frames'])) '$f'],
-    toInt(j['year_start']),
-    toInt(j['year_end']),
-    id: toInt(j['id']),
-    engine: '${j['engine'] ?? ''}',
-    kind: '${j['fuel_type'] ?? 'Бензин'}',
-  );
+  factory CarGeneration.fromJson(Map j) {
+    final start = toInt(j['year_start']);
+    final end = toIntOrNull(j['year_end']);
+    // `year_end` хоосон (эсвэл эхлэлээс бага) бол одоо ч үйлдвэрлэгдэж байна:
+    // 0 гэж уншвал он "1008" гэх мэт болж, оны жагсаалт хоосордог байсан.
+    final ongoing = end == null || end < start;
+    return CarGeneration(
+      '${j['name'] ?? ''}',
+      [for (final f in asList(j['frames'])) '$f'],
+      start,
+      ongoing ? DateTime.now().year : end,
+      id: toInt(j['id']),
+      engine: '${j['engine'] ?? ''}',
+      kind: '${j['fuel_type'] ?? 'Бензин'}',
+      ongoing: ongoing,
+    );
+  }
 
   String get frameLabel => frames.join(' / ');
-  String get years => '$start–$end';
+  String get years => ongoing ? '$start–одоо' : '$start–$end';
 }
 
 class CarModelItem {

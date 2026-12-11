@@ -49,25 +49,28 @@ class ShopMainPage extends GetView<ShopDashboardController> {
   Widget _tab(IconData icon, String label, int k, int current) {
     final on = k == current;
     return Expanded(
-      child: InkWell(
-        onTap: () => controller.setNav(k),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(height: 3, color: on ? C.orange : Colors.transparent),
-            SizedBox(height: 10.h),
-            Icon(icon, color: on ? C.orange : C.muted),
-            SizedBox(height: 4.h),
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 11.sp,
-                fontWeight: FontWeight.w600,
-                color: on ? C.orange : C.muted,
+      child: Semantics(
+        selected: on,
+        child: InkWell(
+          onTap: () => controller.setNav(k),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(height: 3, color: on ? C.orange : Colors.transparent),
+              SizedBox(height: 10.h),
+              Icon(icon, color: on ? C.orange : C.muted),
+              SizedBox(height: 4.h),
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11.sp,
+                  fontWeight: FontWeight.w600,
+                  color: on ? C.orange : C.muted,
+                ),
               ),
-            ),
-            SizedBox(height: 10.h),
-          ],
+              SizedBox(height: 10.h),
+            ],
+          ),
         ),
       ),
     );

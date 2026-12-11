@@ -38,10 +38,15 @@ void main() {
     expect(a2.items.single.title, 'Тос солих');
   });
 
-  test('хуучин нийтлэг түлхүүрийг анхны хэрэглэгчид шилжүүлнэ', () async {
+  test('хуучин нийтлэг сануулгыг зөвхөн сэргээгдсэн хэрэглэгч авна', () async {
     SharedPreferences.setMockInitialValues({
       'reminders': '[{"id":1,"title":"Даатгал","due":"2027-01-01T00:00:00.000","car":""}]',
     });
+    // Өөр хэрэглэгч анх нээхэд хуучныг авахгүй.
+    final other = await open('22222222');
+    expect(other.items, isEmpty);
+
+    await RemindersController.claimLegacy('11111111');
     final a = await open('11111111');
     expect(a.items.single.title, 'Даатгал');
     final prefs = await SharedPreferences.getInstance();

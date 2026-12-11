@@ -22,6 +22,7 @@ class LoginController extends GetxController {
 
   Future<void> submit() async {
     if (loading || !(formKey.currentState?.validate() ?? false)) return;
+    NetworkUtil.clearExpired();
     loading = true;
     update();
     try {

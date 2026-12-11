@@ -1,3 +1,4 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/views/component/missing_args_view.dart';
 import 'package:car_health/core/constants/values.dart';
@@ -42,7 +43,10 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
                 ),
               ),
               SizedBox(width: 12.w),
-              Text(r.age, style: const TextStyle(color: C.muted)),
+              Text(
+                r.age,
+                style: TextStyle(color: C.muted, fontSize: 13.sp),
+              ),
             ],
           ),
           SizedBox(height: 18.h),
@@ -153,8 +157,9 @@ class ShopRequestDetailPage extends GetView<ShopDashboardController> {
             OutlineBtn(
               'Алгасах',
               onPressed: () {
+                // Эхлээд хуудсаа хаагаад, дараа нь "Буцаах" мессежийг жагсаалт дээр харуулна.
+                popRoute();
                 controller.skip(r);
-                Get.back();
               },
             ),
           ],

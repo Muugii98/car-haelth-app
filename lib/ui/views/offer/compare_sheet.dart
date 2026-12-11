@@ -1,3 +1,4 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/controllers/offer/offers_ctrl.dart';
@@ -6,7 +7,6 @@ import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
 import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:get/get.dart';
 
 /// Сонгосон саналуудыг (2-3) хүснэгт хэлбэрээр зэрэгцүүлж харуулна.
 Future<void> showCompareSheet(OffersController ctrl) {
@@ -25,6 +25,9 @@ class _CompareSheet extends StatelessWidget {
     final minPrice = prices.reduce((a, b) => a < b ? a : b);
     final ratings = [for (final o in offers) o.rating];
     final maxRating = ratings.reduce((a, b) => a > b ? a : b);
+    final maxSales = offers
+        .map((o) => o.salesCount)
+        .reduce((a, b) => a > b ? a : b);
     String dash(String s) => s.isEmpty ? '—' : s;
     return [
       (
@@ -49,7 +52,15 @@ class _CompareSheet extends StatelessWidget {
       ),
       ('Нөхцөл', [for (final o in offers) dash(o.condition)], {}),
       ('Баталгаа', [for (final o in offers) dash(o.warranty)], {}),
-      ('Байршил', [for (final o in offers) dash(o.district)], {}),
+      (
+        'Борлуулалт',
+        [for (final o in offers) '${o.salesCount}'],
+        {
+          if (maxSales > 0)
+            for (final (i, o) in offers.indexed)
+              if (o.salesCount == maxSales) i,
+        },
+      ),
     ];
   }
 
@@ -129,7 +140,7 @@ class _CompareSheet extends StatelessWidget {
                         'Сонгох',
                         height: 38.h,
                         onPressed: () {
-                          Get.back();
+                          popRoute();
                           onChoose(o);
                         },
                       ),

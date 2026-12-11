@@ -32,50 +32,68 @@ class HomePage extends GetView<HomeController> {
           SizedBox(height: 18.h),
           _searchCard(),
           SizedBox(height: 26.h),
-          Text(
-            controller.carShortName == null
-                ? 'Түгээмэл сэлбэг'
-                : '${controller.carShortName}-д түгээмэл',
-            style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
-          ),
-          SizedBox(height: 14.h),
-          if (controller.loading)
-            const ChipsSkeleton()
-          else
-            Wrap(
-              spacing: 10.w,
-              runSpacing: 10.h,
-              children: [
-                for (final p in controller.popularParts)
-                  GestureDetector(
-                    onTap: () => controller.pickPart(p.name),
-                    child: Container(
-                      padding: EdgeInsets.symmetric(
-                        horizontal: 16.w,
-                        vertical: 11.h,
-                      ),
-                      decoration: BoxDecoration(
-                        color: C.card,
-                        borderRadius: BorderRadius.circular(30.r),
-                        border: Border.all(color: C.border),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(p.icon, size: 18.sp, color: C.orange),
-                          SizedBox(width: 10.w),
-                          Text(
-                            p.name,
-                            style: TextStyle(
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ],
-                      ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  controller.carShortName == null
+                      ? 'Түгээмэл сэлбэг'
+                      : '${controller.carShortName}-д түгээмэл',
+                  style: TextStyle(
+                    fontSize: 13.sp,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              if (!controller.loading &&
+                  controller.popularParts.length > HomeController.partsPreview)
+                TextButton(
+                  onPressed: controller.openCategories,
+                  style: TextButton.styleFrom(
+                    foregroundColor: C.orange,
+                    minimumSize: const Size(minTapSize, minTapSize),
+                    padding: EdgeInsets.symmetric(horizontal: 8.w),
+                  ),
+                  child: Text(
+                    'Бүгдийг харах',
+                    style: TextStyle(
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-              ],
+                ),
+            ],
+          ),
+          SizedBox(height: 8.h),
+          if (controller.loading)
+            const PartTilesSkeleton(count: HomeController.partsPreview)
+          else
+            // Нэг мөрөнд тэнцүү өргөнтэй хавтангууд: урт нэр 2 мөрөнд багтана.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final (i, p) in controller.shownParts.indexed) ...[
+                    if (i > 0) SizedBox(width: 10.w),
+                    Expanded(
+                      child: _PartTile(
+                        p.name,
+                        icon: p.icon,
+                        onTap: () => controller.pickPart(p.name),
+                      ),
+                    ),
+                  ],
+                  // Цөөн бол хоосон зайгаар нөхөж өргөнийг ижил байлгана.
+                  for (
+                    var i = controller.shownParts.length;
+                    i < HomeController.partsPreview;
+                    i++
+                  ) ...[
+                    SizedBox(width: 10.w),
+                    const Expanded(child: SizedBox()),
+                  ],
+                ],
+              ),
             ),
           SizedBox(height: 26.h),
           Row(
@@ -187,14 +205,14 @@ class HomePage extends GetView<HomeController> {
   );
 
   Widget _searchCard() => AppCard(
-    padding: EdgeInsets.all(18.r),
+    padding: EdgeInsets.all(16.r),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         GestureDetector(
           onTap: controller.openGarage,
           child: Container(
-            padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 11.h),
+            padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 8.h),
             decoration: BoxDecoration(
               color: C.orangeDark,
               borderRadius: BorderRadius.circular(30.r),
@@ -226,7 +244,7 @@ class HomePage extends GetView<HomeController> {
             ),
           ),
         ),
-        SizedBox(height: 18.h),
+        SizedBox(height: 14.h),
         Text.rich(
           const TextSpan(
             children: [
@@ -235,30 +253,73 @@ class HomePage extends GetView<HomeController> {
                 text: 'сэлбэг',
                 style: TextStyle(color: C.orange),
               ),
-              TextSpan(text: '\nхэрэгтэй вэ?'),
+              TextSpan(text: ' хэрэгтэй вэ?'),
             ],
           ),
           style: TextStyle(
-            fontSize: 18.sp,
+            fontSize: 17.sp,
             height: 1.15,
             fontWeight: FontWeight.w800,
-            fontStyle: FontStyle.italic,
           ),
         ),
-        SizedBox(height: 10.h),
+        SizedBox(height: 6.h),
         Text(
           'Хүсэлт илгээвэл дэлгүүрүүд танд үнийн санал ирүүлнэ.',
           style: TextStyle(color: C.muted, fontSize: 13.sp, height: 1.4),
         ),
-        SizedBox(height: 18.h),
+        SizedBox(height: 14.h),
         SizedBox(
           width: double.infinity,
           child: PrimaryButton(
             'Хүсэлт илгээх',
+            height: 42.h,
             onPressed: controller.openRequest,
           ),
         ),
       ],
+    ),
+  );
+}
+
+/// Нүүрний түгээмэл сэлбэгийн хавтан: дээр нь дүрс, доор нь нэр (2 мөр хүртэл).
+class _PartTile extends StatelessWidget {
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+  const _PartTile(this.label, {required this.icon, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Semantics(
+    button: true,
+    label: label,
+    excludeSemantics: true,
+    child: Material(
+      color: C.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16.r),
+        side: const BorderSide(color: C.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 12.h),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(icon, size: 20.sp, color: C.orange),
+              SizedBox(height: 6.h),
+              Text(
+                label,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12.sp, height: 1.25),
+              ),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }

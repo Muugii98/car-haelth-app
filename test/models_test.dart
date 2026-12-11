@@ -1,3 +1,4 @@
+import 'package:car_health/core/models/car/car_catalog_model.dart';
 import 'package:car_health/core/models/car/car_model.dart';
 import 'package:car_health/core/models/notification_model.dart';
 import 'package:car_health/core/models/offer/offer_model.dart';
@@ -138,5 +139,40 @@ void main() {
     expect(Offer.fromJson({'shop': []}).shop, '');
     expect(MyRequest.fromJson({'offers_count': '3'}).offers, 3);
     expect(AppNotification.fromJson({'id': 1, 'read': 1}).read, isTrue);
+  });
+
+  test('шинэ хүсэлтийн мэдэгдлийг саналынхаас ялгана', () {
+    // Дэлгүүрт: шинэ хүсэлт (type=request) → самбарын "Ирсэн" таб руу.
+    final fresh = AppNotification.fromJson({
+      'id': 9,
+      'type': 'request',
+      'ref_type': 'request',
+      'ref_id': 12,
+      'title': 'Шинэ хүсэлт',
+      'read': 0,
+    });
+    expect(fresh.isNewRequest, isTrue);
+    // Хэрэглэгчид: "Шинэ санал ирлээ" (type=offer, ref_type=request) — хүсэлт биш.
+    final offer = AppNotification.fromJson({
+      'id': 10,
+      'type': 'offer',
+      'ref_type': 'request',
+      'ref_id': 12,
+    });
+    expect(offer.isNewRequest, isFalse);
+  });
+
+  test('year_end хоосон үе одоо хүртэл гэж уншигдана', () {
+    final g = CarGeneration.fromJson({'year_start': 2015, 'year_end': null});
+    expect(g.ongoing, isTrue);
+    expect(g.end, DateTime.now().year);
+    expect(g.years, '2015–одоо');
+
+    final closed = CarGeneration.fromJson({
+      'year_start': '2009',
+      'year_end': '2015',
+    });
+    expect(closed.ongoing, isFalse);
+    expect(closed.years, '2009–2015');
   });
 }

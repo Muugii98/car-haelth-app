@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "584308145210",
+    "project_id": "car-health-4858a",
+    "storage_bucket": "car-health-4858a.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:584308145210:android:caa6e298655fcccb370903",
+        "android_client_info": {
+          "package_name": "mn.carhealth.carhealth"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAf1rRCy9vP1qT9TuQamO5OB8ohOG2_SGU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

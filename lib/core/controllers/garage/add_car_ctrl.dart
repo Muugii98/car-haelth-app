@@ -162,7 +162,7 @@ class AddCarController extends GetxController {
 
   void openCustom() => Get.toNamed('/add-car-custom');
 
-  Future<void> _save(Car c) => CarService.to.saveAndOpenGarage(c);
+  Future<void> _save(Car c) => CarService.to.saveAndReturn(c);
 
   @override
   void onClose() {

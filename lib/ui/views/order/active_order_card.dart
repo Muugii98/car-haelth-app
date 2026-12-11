@@ -2,25 +2,30 @@ import 'package:car_health/core/utils/launch.dart';
 import 'package:car_health/core/utils/time_ago.dart';
 import 'package:car_health/core/constants/values.dart';
 import 'package:car_health/core/models/order/order_model.dart';
+import 'package:car_health/core/models/order/payment_flow.dart';
 import 'package:car_health/core/utils/money.dart';
 import 'package:car_health/ui/views/component/app_card.dart';
 import 'package:car_health/ui/views/component/button_component.dart';
+import 'package:car_health/ui/views/order/review_sheet.dart';
+import 'package:car_health/core/controllers/order/orders_ctrl.dart';
 import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
+import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 
 class ActiveOrderCard extends StatelessWidget {
   final Order order;
   const ActiveOrderCard({super.key, required this.order});
 
-  static const _steps = [
-    'Төлбөр төлөгдсөн',
-    'Дэлгүүр бэлтгэж байна',
-    'Хүргэлтэнд гарсан',
-    'Хүлээн авсан',
-  ];
+  void _openTransfer() => Get.toNamed('/order-transfer', arguments: order.id);
 
   Future<void> _call() => callPhone(order.shopPhone);
+
+  Future<void> _review() => ReviewSheet.show(
+    shop: order.shop,
+    onSubmit: (rating, comment) =>
+        Get.find<OrdersController>().review(order.id, rating, comment),
+  );
 
   String _when(DateTime? t) => t == null ? '' : formatShortDateTime(t);
 
@@ -28,6 +33,8 @@ class ActiveOrderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final o = order;
     final current = o.step;
+    final steps = PaymentFlow.stepsFor(transfer: o.isTransfer);
+    final disputed = o.status == OrderStatus.disputed;
     return AppCard(
       padding: EdgeInsets.all(20.r),
       child: Column(
@@ -57,12 +64,31 @@ class ActiveOrderCard extends StatelessWidget {
           SizedBox(height: 4.h),
           Text(
             [o.no, o.shop].where((e) => e.isNotEmpty).join(' · '),
-            style: const TextStyle(color: C.muted),
+            style: TextStyle(color: C.muted, fontSize: 13.sp),
           ),
           Padding(
             padding: EdgeInsets.symmetric(vertical: 16.h),
             child: Divider(height: 1, color: C.border),
           ),
+          if (o.isTransfer && o.referenceCode.isNotEmpty) ...[
+            Text(
+              'Гүйлгээний утга: ${o.referenceCode}',
+              style: TextStyle(color: C.muted, fontSize: 12.sp),
+            ),
+            SizedBox(height: 12.h),
+          ],
+          if (disputed)
+            Padding(
+              padding: EdgeInsets.only(bottom: 12.h),
+              child: Text(
+                'Төлбөр маргаантай: дэлгүүр 48 цагт баталгаажуулаагүй',
+                style: TextStyle(
+                  color: C.danger,
+                  fontSize: 13.sp,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
           if (o.cancelled)
             Padding(
               padding: EdgeInsets.only(bottom: 12.h),
@@ -76,7 +102,7 @@ class ActiveOrderCard extends StatelessWidget {
               ),
             )
           else
-            for (final (i, s) in _steps.indexed)
+            for (final (i, s) in steps.indexed)
               IntrinsicHeight(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -92,7 +118,7 @@ class ActiveOrderCard extends StatelessWidget {
                                 ? 1
                                 : 0,
                           ),
-                          if (i < _steps.length - 1)
+                          if (i < steps.length - 1)
                             Expanded(
                               child: Container(
                                 width: 2,
@@ -120,12 +146,20 @@ class ActiveOrderCard extends StatelessWidget {
                             if (i == 0 && current > 0)
                               Text(
                                 _when(o.createdAt),
-                                style: const TextStyle(color: C.muted),
+                                style: TextStyle(
+                                  color: C.muted,
+                                  fontSize: 13.sp,
+                                ),
                               )
-                            else if (i == 1 && o.shop.isNotEmpty)
+                            else if (i == 1 &&
+                                !o.isTransfer &&
+                                o.shop.isNotEmpty)
                               Text(
                                 o.shop,
-                                style: const TextStyle(color: C.muted),
+                                style: TextStyle(
+                                  color: C.muted,
+                                  fontSize: 13.sp,
+                                ),
                               ),
                           ],
                         ),
@@ -135,6 +169,35 @@ class ActiveOrderCard extends StatelessWidget {
                 ),
               ),
           SizedBox(height: 4.h),
+          if (o.reviewRating != null) ...[
+            Row(
+              children: [
+                Text(
+                  'Таны үнэлгээ',
+                  style: TextStyle(color: C.muted, fontSize: 12.sp),
+                ),
+                SizedBox(width: 8.w),
+                StarRating(rating: o.reviewRating!, size: 16),
+              ],
+            ),
+            SizedBox(height: 12.h),
+          ],
+          if (o.canReview) ...[
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton('Үнэлгээ өгөх', onPressed: _review),
+            ),
+            SizedBox(height: 10.h),
+          ] else if (o.isTransfer) ...[
+            SizedBox(
+              width: double.infinity,
+              child: PrimaryButton(
+                PaymentFlow.userActionLabel(o.status),
+                onPressed: _openTransfer,
+              ),
+            ),
+            SizedBox(height: 10.h),
+          ],
           SizedBox(
             width: double.infinity,
             child: OutlineBtn('Дэлгүүртэй холбогдох', onPressed: _call),

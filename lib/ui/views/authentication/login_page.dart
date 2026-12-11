@@ -41,11 +41,7 @@ class LoginPage extends GetView<LoginController> {
         Text(
           'Тавтай морил',
           textAlign: TextAlign.center,
-          style: TextStyle(
-            fontSize: 18.sp,
-            fontWeight: FontWeight.w800,
-            fontStyle: FontStyle.italic,
-          ),
+          style: TextStyle(fontSize: 18.sp, fontWeight: FontWeight.w800),
         ),
         SizedBox(height: 8.h),
         Text(

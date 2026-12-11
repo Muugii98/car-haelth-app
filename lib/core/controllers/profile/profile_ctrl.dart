@@ -49,7 +49,7 @@ class ProfileController extends GetxController {
     }
     appController.topUp(v);
     amount.clear();
-    Get.back();
+    popRoute();
   }
 
   @override

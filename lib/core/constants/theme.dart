@@ -8,6 +8,8 @@ ThemeData buildTheme() => ThemeData(
   scaffoldBackgroundColor: C.bg,
   colorScheme: const ColorScheme.dark(primary: C.orange, surface: C.card),
   useMaterial3: true,
+  // iOS/Android дээр ижил харагдахын тулд системийн фонтын оронд Manrope.
+  fontFamily: 'Manrope',
   appBarTheme: const AppBarTheme(
     backgroundColor: C.bg,
     elevation: 0,
@@ -38,9 +40,5 @@ OutlineInputBorder inputBorder(
   borderSide: BorderSide(color: c, width: width),
 );
 
-TextStyle get titleStyle => TextStyle(
-  fontSize: 15.sp,
-  fontWeight: FontWeight.w800,
-  fontStyle: FontStyle.italic,
-  color: C.text,
-);
+TextStyle get titleStyle =>
+    TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w800, color: C.text);

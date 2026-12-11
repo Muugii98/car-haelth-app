@@ -10,12 +10,14 @@ import 'package:car_health/ui/views/component/photo_image.dart';
 import 'package:car_health/ui/views/component/photo_viewer.dart';
 import 'package:car_health/ui/views/offer/offer_detail_widgets.dart';
 import 'package:car_health/material.dart';
+import 'package:car_health/ui/views/component/app_sheet.dart';
 import 'package:car_health/ui/views/component/info_row.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import 'package:iconsax/iconsax.dart';
 
-/// Үнийн саналын дэлгэрэнгүй: дэлгүүр, үнэ, нөхцөл, зураг, байршил (газрын зураг).
+/// Үнийн саналын дэлгэрэнгүй: дэлгүүр (нууцалсан нэр, үнэлгээ, борлуулалт), үнэ, нөхцөл, зураг.
+/// Дэлгүүрийн нэр, утас, хаяг, данс баталгаажуулсны дараа шилжүүлгийн хуудсанд харагдана.
 /// Arguments: [Offer].
 class OfferDetailPage extends StatelessWidget {
   const OfferDetailPage({super.key});
@@ -24,8 +26,18 @@ class OfferDetailPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final args = Get.arguments;
     if (args is! Offer) return const MissingArgsView();
-    final o = args;
     final ctrl = Get.find<OffersController>();
+    // Захиалга үүсгээд буцаж ирэхэд жагсаалт шинэчлэгддэг: шинэ саналыг (order_id)
+    // авч "Сонгох"-ын оронд "Төлбөрийн мэдээлэл" харуулна.
+    return GetBuilder<OffersController>(
+      builder: (_) => _page(
+        ctrl,
+        ctrl.offers.firstWhereOrNull((e) => e.id == args.id) ?? args,
+      ),
+    );
+  }
+
+  Widget _page(OffersController ctrl, Offer o) {
     return Scaffold(
       appBar: BackHeader(o.shop, eyebrow: 'Саналын дэлгэрэнгүй'),
       body: ListView(
@@ -79,47 +91,45 @@ class OfferDetailPage extends StatelessWidget {
             _title('Барааны зураг (${o.images.length})'),
             _gallery(o),
           ],
-          _title('Дэлгүүрийн байршил'),
-          OfferLocationCard(o),
+          SizedBox(height: 24.h),
+          _privacyNote(o),
         ],
       ),
-      bottomNavigationBar: SafeArea(
-        child: Container(
-          padding: EdgeInsets.fromLTRB(20.w, 10.h, 20.w, 12.h),
-          decoration: const BoxDecoration(
-            color: C.card,
-            border: Border(top: BorderSide(color: C.border)),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                flex: 4,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'Саналын үнэ',
-                      style: TextStyle(color: C.muted, fontSize: 11.sp),
+      // Картын дэвсгэр home indicator хүртэл үргэлжилнэ.
+      bottomNavigationBar: BottomActionBar(
+        bordered: true,
+        child: Row(
+          children: [
+            Expanded(
+              flex: 4,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Саналын үнэ',
+                    style: TextStyle(color: C.muted, fontSize: 11.sp),
+                  ),
+                  SizedBox(height: 2.h),
+                  Text(
+                    money(o.price),
+                    style: TextStyle(
+                      color: C.orange,
+                      fontSize: 18.sp,
+                      fontWeight: FontWeight.w800,
                     ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      money(o.price),
-                      style: TextStyle(
-                        color: C.orange,
-                        fontSize: 18.sp,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
-              Expanded(
-                flex: 5,
-                child: PrimaryButton('Сонгох', onPressed: () => ctrl.choose(o)),
+            ),
+            Expanded(
+              flex: 5,
+              child: PrimaryButton(
+                o.ordered ? 'Төлбөрийн мэдээлэл' : 'Сонгох',
+                onPressed: () => ctrl.choose(o),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );
@@ -130,6 +140,26 @@ class OfferDetailPage extends StatelessWidget {
     child: Text(
       t,
       style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800),
+    ),
+  );
+
+  /// Дэлгүүрийн мэдээлэл хэзээ харагдахыг тайлбарлана.
+  Widget _privacyNote(Offer o) => AppCard(
+    padding: EdgeInsets.all(16.r),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(Iconsax.lock_1, color: C.orange, size: 20.sp),
+        SizedBox(width: 12.w),
+        Expanded(
+          child: Text(
+            o.ordered
+                ? 'Та энэ саналыг сонгосон. Дэлгүүрийн холбоо барих болон дансны мэдээлэл "Төлбөрийн мэдээлэл" хэсэгт байна.'
+                : 'Дэлгүүрийн нэр, утас, хаяг, дансны мэдээлэл саналыг сонгож баталгаажуулсны дараа харагдана.',
+            style: TextStyle(color: C.muted, fontSize: 12.sp, height: 1.5),
+          ),
+        ),
+      ],
     ),
   );
 

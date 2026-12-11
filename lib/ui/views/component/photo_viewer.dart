@@ -1,3 +1,4 @@
+import 'package:car_health/core/utils/dialogs.dart';
 import 'package:car_health/ui/views/component/photo_image.dart';
 import 'package:car_health/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -58,7 +59,7 @@ class _PhotoViewerPageState extends State<PhotoViewerPage> {
             child: IconButton(
               tooltip: 'Хаах',
               icon: const Icon(Icons.close_rounded, color: Colors.white),
-              onPressed: Get.back,
+              onPressed: popRoute,
             ),
           ),
         ),

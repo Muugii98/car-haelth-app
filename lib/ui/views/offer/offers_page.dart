@@ -189,12 +189,8 @@ class OffersPage extends GetView<OffersController> {
                           ),
                         ),
                         SizedBox(height: 5.h),
-                        _meta(
-                          Iconsax.location,
-                          o.district.isEmpty
-                              ? 'Байршил оруулаагүй'
-                              : o.district,
-                        ),
+                        // Дэлгүүрийн нэр, байршил баталгаажуулсны дараа л харагдана.
+                        _meta(Iconsax.bag_2, o.salesLabel),
                         if (o.rating > 0 || o.age.isNotEmpty) ...[
                           SizedBox(height: 3.h),
                           _meta(
@@ -246,35 +242,50 @@ class OffersPage extends GetView<OffersController> {
                 ),
               ],
               if (o.images.isNotEmpty) ...[SizedBox(height: 14.h), _thumbs(o)],
-              SizedBox(height: 12.h),
+              SizedBox(height: 2.h),
               GetBuilder<OffersController>(
                 id: OffersController.compareId,
-                builder: (_) => GestureDetector(
-                  behavior: HitTestBehavior.opaque,
-                  onTap: () => controller.toggleCompare(o),
-                  child: Row(
-                    children: [
-                      Icon(
-                        controller.isCompared(o)
-                            ? Iconsax.tick_square5
-                            : Iconsax.tick_square,
-                        size: 20.sp,
-                        color: controller.isCompared(o) ? C.orange : C.muted,
+                builder: (_) => Semantics(
+                  // Картын semantics-тай нийлэхгүй, тусдаа checkbox болно.
+                  container: true,
+                  checked: controller.isCompared(o),
+                  label: 'Харьцуулах',
+                  excludeSemantics: true,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: () => controller.toggleCompare(o),
+                    child: ConstrainedBox(
+                      // Дарах талбай хамгийн багадаа [minTapSize].
+                      constraints: const BoxConstraints(minHeight: minTapSize),
+                      child: Row(
+                        children: [
+                          Icon(
+                            controller.isCompared(o)
+                                ? Iconsax.tick_square5
+                                : Iconsax.tick_square,
+                            size: 20.sp,
+                            color: controller.isCompared(o)
+                                ? C.orange
+                                : C.muted,
+                          ),
+                          SizedBox(width: 8.w),
+                          Text(
+                            'Харьцуулах',
+                            style: TextStyle(
+                              color: controller.isCompared(o)
+                                  ? C.orange
+                                  : C.muted,
+                              fontSize: 12.sp,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                       ),
-                      SizedBox(width: 8.w),
-                      Text(
-                        'Харьцуулах',
-                        style: TextStyle(
-                          color: controller.isCompared(o) ? C.orange : C.muted,
-                          fontSize: 12.sp,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
               ),
-              SizedBox(height: 12.h),
+              SizedBox(height: 2.h),
               Row(
                 children: [
                   Expanded(
@@ -286,7 +297,7 @@ class OffersPage extends GetView<OffersController> {
                   SizedBox(width: 10.w),
                   Expanded(
                     child: PrimaryButton(
-                      'Сонгох',
+                      o.ordered ? 'Төлбөр' : 'Сонгох',
                       height: 40.h,
                       onPressed: () => controller.choose(o),
                     ),
@@ -344,7 +355,7 @@ class OffersPage extends GetView<OffersController> {
                       PhotoImage(p, width: 60.r, height: 60.r),
                       if (i == max - 1 && extra > 0)
                         Container(
-                          color: Colors.black54,
+                          color: C.scrim,
                           alignment: Alignment.center,
                           child: Text(
                             '+$extra',
