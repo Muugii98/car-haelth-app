@@ -7,9 +7,9 @@
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:584308145210:android:caa6e298655fcccb370903",
+        "mobilesdk_app_id": "1:584308145210:android:009ba8b30761996b370903",
         "android_client_info": {
-          "package_name": "mn.carhealth.carhealth"
+          "package_name": "mn.carhealth.app"
         }
       },
       "oauth_client": [],

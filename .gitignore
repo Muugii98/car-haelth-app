@@ -65,6 +65,11 @@ app.*.map.json
 *.jks
 *.p12
 key.properties
+savely-key.properties
+**/*-key.properties
+
+# iOS build output (Xcode DerivedData артефактууд)
+/ios/build/
 
 # macOS
 .AppleDouble

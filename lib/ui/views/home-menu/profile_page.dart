@@ -19,11 +19,8 @@ class ProfilePage extends GetView<ProfileController> {
         (Iconsax.car, 'Миний гараж', controller.openGarage),
         (Iconsax.receipt_2, 'Миний захиалга', controller.openOrders),
         (Iconsax.location, 'Хүргэлтийн хаяг', () => Get.toNamed('/addresses')),
-        (
-          Iconsax.card,
-          'Төлбөрийн хэрэгсэл',
-          () => Get.toNamed('/payment-methods'),
-        ),
+        if (!app.isTester)
+          (Iconsax.card, 'Төлбөрийн хэрэгсэл', () => Get.toNamed('/payment-methods')),
         if (!app.isShop)
           (Iconsax.calendar_1, 'Сануулга', () => Get.toNamed('/reminders')),
         (Iconsax.notification, 'Мэдэгдэл', () => Get.toNamed('/notifications')),
@@ -75,6 +72,7 @@ class ProfilePage extends GetView<ProfileController> {
           ),
           SizedBox(height: 18.h),
           _DangerTile(Iconsax.logout, 'Гарах', controller.logout),
+          // Зөвхөн шалгагчийн (role 6) дансанд: бусад эрхэд энэ товч харагдахгүй.
           if (app.isTester) ...[
             SizedBox(height: 12.h),
             _DangerTile(

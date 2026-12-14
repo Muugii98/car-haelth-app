@@ -41,10 +41,12 @@ class AppController extends GetxController {
   String phone = '';
   bool get loggedIn => phone.isNotEmpty;
 
-  /// Тест/review данс (App Store, Google Play шалгагчид). Зөвхөн энэ дугаарт
-  /// "Бүртгэл устгах" товч харагдана.
-  static const testerPhone = '00000000';
-  bool get isTester => phone == testerPhone;
+  /// Тест/review данс (App Store, Google Play шалгагчид): backend дээр `role = 6`.
+  bool get isTester => Roles.isTester(role);
+
+  /// Бүртгэл устсан огноо (`users.deleted_at`). null бол бүртгэл идэвхтэй.
+  String? deletedAt;
+  bool get isDeleted => deletedAt != null;
 
   String shopName = '';
   String shopAddress = '';
@@ -81,7 +83,7 @@ class AppController extends GetxController {
 
   /// Эрхэд тохирох үндсэн дэлгэц. Апп-д нэвтрэх эрхгүй бол null.
   static String? homeRouteOf(int role) => switch (role) {
-    roleUser => '/main',
+    roleUser || Roles.tester => '/main',
     roleShop || roleRepair => '/shop-dashboard',
     _ => null,
   };
@@ -109,8 +111,8 @@ class AppController extends GetxController {
     await _setToken(strOrNull(res['token']));
     await _saveSession(u);
     applyUser(u);
-    // Нэвтэрсний дараа push токеныг хэрэглэгчтэй холбоно.
-    unawaited(PushService.register());
+    // Нэвтэрсний дараа: мэдэгдлийн зөвшөөрөл асууж, токеныг серверт хадгална.
+    unawaited(PushService.onLoggedIn());
   }
 
   /// Login/register-ийн амжилттай хариугаар нэвтэрч, эрхэд тохирох нүүр
@@ -119,7 +121,7 @@ class AppController extends GetxController {
   Future<String?> signIn(Map res) async {
     await loginFromApi(Map<String, dynamic>.from(res));
     final route = homeRoute;
-    if (route == null) await logout();
+    if (route == null || isDeleted) await logout();
     return route;
   }
 
@@ -178,6 +180,7 @@ class AppController extends GetxController {
       address: strOrNull(shop?['address']),
     );
     avatarPath = _nonEmpty(u['avatar']);
+    deletedAt = _nonEmpty(u['deleted_at']);
     shopLogoPath = _nonEmpty(shop?['logo']);
     shopDescription = '${shop?['description'] ?? ''}';
     shopContactPhone = '${shop?['contact_phone'] ?? ''}';
@@ -290,6 +293,11 @@ class AppController extends GetxController {
       // Сүлжээ байхгүй (code == null) эсвэл сервер 5xx: хадгалсан өгөгдлөөр
       // үргэлжилнэ.
       applyUser(u);
+      // Бүртгэл устсан (deleted_at бөглөгдсөн) бол сессийг цэвэрлэнэ.
+      if (isDeleted) {
+        await _clearSession();
+        return null;
+      }
       // Эрхэд тохирох дэлгэц (apps-д нэвтрэх эрхгүй бол сессийг цэвэрлэнэ)
       final route = homeRoute;
       if (route == null) {
@@ -298,7 +306,7 @@ class AppController extends GetxController {
       }
       await RemindersController.claimLegacy(phone);
       // Апп дахин нээгдэхэд токеныг шинэчилнэ (токен сольсон байж болно).
-      unawaited(PushService.register());
+      unawaited(PushService.onLoggedIn());
       return route;
     } catch (_) {
       await _clearSession();
@@ -340,6 +348,7 @@ class AppController extends GetxController {
     phone = '';
     userName = '';
     avatarPath = null;
+    deletedAt = null;
     shopName = '';
     shopAddress = '';
     shopLat = shopLng = null;

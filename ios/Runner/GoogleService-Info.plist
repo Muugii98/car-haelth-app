@@ -9,7 +9,7 @@
 	<key>PLIST_VERSION</key>
 	<string>1</string>
 	<key>BUNDLE_ID</key>
-	<string>com.talked.carhealth</string>
+	<string>mn.carhealth.app</string>
 	<key>PROJECT_ID</key>
 	<string>car-health-4858a</string>
 	<key>STORAGE_BUCKET</key>
@@ -25,6 +25,6 @@
 	<key>IS_SIGNIN_ENABLED</key>
 	<true></true>
 	<key>GOOGLE_APP_ID</key>
-	<string>1:584308145210:ios:29a41f2087f07d12370903</string>
+	<string>1:584308145210:ios:a51f78eb1a9196d8370903</string>
 </dict>
 </plist>

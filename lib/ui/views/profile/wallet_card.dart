@@ -159,134 +159,105 @@ class WalletCard extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-            decoration: BoxDecoration(
-              color: const Color(0x14FFFFFF),
-              borderRadius: BorderRadius.circular(20.r),
-              border: Border.all(color: const Color(0x66FFA24C)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Iconsax.wallet_2, size: 14.sp, color: Colors.white),
-                SizedBox(width: 6.w),
-                Text(
-                  'Хэтэвч',
-                  style: TextStyle(
-                    fontSize: 11.sp,
-                    fontWeight: FontWeight.w700,
+          // Tester дансанд хэтэвч шошгыг нууна.
+          if (!app.isTester)
+            Container(
+              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
+              decoration: BoxDecoration(
+                color: const Color(0x14FFFFFF),
+                borderRadius: BorderRadius.circular(20.r),
+                border: Border.all(color: const Color(0x66FFA24C)),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Iconsax.wallet_2, size: 14.sp, color: Colors.white),
+                  SizedBox(width: 6.w),
+                  Text(
+                    'Хэтэвч',
+                    style: TextStyle(
+                      fontSize: 11.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
         ],
       ),
       // Дансны үлдэгдэл хасагдсан: backend үлдэгдэл буцаадаггүй (`TODO(top-up)`).
       SizedBox(height: 18.h),
-      Row(
-        children: [
-          // TODO(top-up): Данс цэнэглэх түр хаагдсан (backend үлдэгдэлгүй).
-          // Expanded(
-          //   child: GestureDetector(
-          //     onTap: () => Get.bottomSheet(
-          //       TopUpSheet(Get.find<ProfileController>()),
-          //       isScrollControlled: true,
-          //       backgroundColor: C.card,
-          //       shape: RoundedRectangleBorder(
-          //         borderRadius: BorderRadius.vertical(
-          //           top: Radius.circular(24.r),
-          //         ),
-          //       ),
-          //     ),
-          //     child: Container(
-          //       height: 52.h,
-          //       alignment: Alignment.center,
-          //       decoration: BoxDecoration(
-          //         gradient: C.brandGradient,
-          //         borderRadius: BorderRadius.circular(16.r),
-          //         boxShadow: C.brandGlow,
-          //       ),
-          //       child: Text(
-          //         '+ Цэнэглэх',
-          //         style: TextStyle(
-          //           fontSize: 13.sp,
-          //           fontWeight: FontWeight.w800,
-          //           color: Colors.black,
-          //         ),
-          //       ),
-          //     ),
-          //   ),
-          // ),
-          // SizedBox(width: 10.w),
-          Expanded(
-            child: Container(
-              height: 52.h,
-              padding: EdgeInsets.symmetric(horizontal: 12.w),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0x1FFFFFFF), Color(0x0AFFFFFF)],
+      // Tester дансанд бонус хэсгийг нууна.
+      if (!app.isTester) ...[
+        Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: 52.h,
+                padding: EdgeInsets.symmetric(horizontal: 12.w),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0x1FFFFFFF), Color(0x0AFFFFFF)],
+                  ),
+                  borderRadius: BorderRadius.circular(16.r),
+                  border: Border.all(color: const Color(0x4DFFA24C)),
                 ),
-                borderRadius: BorderRadius.circular(16.r),
-                border: Border.all(color: const Color(0x4DFFA24C)),
-              ),
-              child: Row(
-                children: [
-                  Container(
-                    width: 30.r,
-                    height: 30.r,
-                    decoration: const BoxDecoration(
-                      color: Color(0x33FFC247),
-                      shape: BoxShape.circle,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 30.r,
+                      height: 30.r,
+                      decoration: const BoxDecoration(
+                        color: Color(0x33FFC247),
+                        shape: BoxShape.circle,
+                      ),
+                      child: Icon(
+                        Iconsax.star,
+                        size: 16.sp,
+                        color: const Color(0xFFFFC247),
+                      ),
                     ),
-                    child: Icon(
-                      Iconsax.star,
-                      size: 16.sp,
-                      color: const Color(0xFFFFC247),
-                    ),
-                  ),
-                  SizedBox(width: 8.w),
-                  Expanded(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Бонус',
-                          style: TextStyle(
-                            color: Colors.white60,
-                            fontSize: 11.sp,
+                    SizedBox(width: 8.w),
+                    Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Бонус',
+                            style: TextStyle(
+                              color: Colors.white60,
+                              fontSize: 11.sp,
+                            ),
                           ),
-                        ),
-                        Text(
-                          '${groupDigits(app.bonus)} оноо',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 13.sp,
-                            fontWeight: FontWeight.w800,
+                          Text(
+                            '${groupDigits(app.bonus)} оноо',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ),
-                  // Бонусын дэлгэрэнгүй хуудас хараахан байхгүй тул сум харуулахгүй.
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
-      ),
-      SizedBox(height: 12.h),
-      Center(
-        child: Text(
-          'Захиалга бүрийн ${AppController.bonusPercent}% бонус оноо болж буцна',
-          style: TextStyle(color: Colors.white54, fontSize: 11.sp),
+          ],
         ),
-      ),
+        SizedBox(height: 12.h),
+        Center(
+          child: Text(
+            'Захиалга бүрийн ${AppController.bonusPercent}% бонус оноо болж буцна',
+            style: TextStyle(color: Colors.white54, fontSize: 11.sp),
+          ),
+        ),
+      ],
     ],
   );
 }

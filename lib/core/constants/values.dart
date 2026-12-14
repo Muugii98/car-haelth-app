@@ -5,9 +5,11 @@ String baseUrl = 'http://car-health.mn';
 /// Газрын зургийн tile. Google-ийн `mt1` нь албан бус endpoint тул production-д лицензтэй
 /// үйлчилгээ (Google Maps Platform, Mapbox гэх мэт)-ээр солихдоо ЗӨВХӨН энд өөрчилнө.
 const mapTileUrl = 'https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}';
-const mapUserAgent = 'mn.carhealth.carhealth';
+const mapUserAgent = 'mn.carhealth.app';
 
 /// Нийтийн хууль эрх зүйн хуудсууд. Сайт HTTPS-тэй болбол энд солино.
+/// Google Play-ийн «Бүртгэл устгах» линк. Play Console-д энэ хаягийг өгнө.
+const accountDeleteUrl = 'http://car-health.mn/account-delete';
 const termsUrl = 'http://car-health.mn/terms';
 const privacyUrl = 'http://car-health.mn/privacy';
 

@@ -11,6 +11,7 @@ import 'package:car_health/core/controllers/garage/garage_ctrl.dart';
 import 'package:car_health/core/controllers/home/home_ctrl.dart';
 import 'package:car_health/core/controllers/main_controller.dart';
 import 'package:car_health/core/controllers/help_ctrl.dart';
+import 'package:car_health/core/controllers/legal_ctrl.dart';
 import 'package:car_health/core/controllers/notifications_ctrl.dart';
 import 'package:car_health/core/controllers/offer/offers_ctrl.dart';
 import 'package:car_health/core/controllers/order/order_transfer_ctrl.dart';
@@ -31,6 +32,7 @@ import 'package:car_health/ui/views/category/category_detail_page.dart';
 import 'package:car_health/ui/views/garage/add_car_page.dart';
 import 'package:car_health/ui/views/garage/add_custom_car_page.dart';
 import 'package:car_health/ui/views/help/help_page.dart';
+import 'package:car_health/ui/views/legal/legal_page.dart';
 import 'package:car_health/ui/views/main_page.dart';
 import 'package:car_health/ui/views/onboarding_page.dart';
 import 'package:car_health/ui/views/notification/notifications_page.dart';
@@ -64,6 +66,7 @@ class AppRouter {
     '/notifications': RouteAccess.any,
     '/edit-profile': RouteAccess.any,
     '/help': RouteAccess.any,
+    '/legal': RouteAccess.public,
     '/address-map': RouteAccess.any,
     '/shop-dashboard': RouteAccess.shop,
     '/shop-info': RouteAccess.shop,
@@ -221,6 +224,14 @@ class AppRouter {
       name: '/help',
       page: () => const HelpPage(),
       binding: BindingsBuilder(() => Get.lazyPut(() => HelpController())),
+    ),
+    GetPage(
+      name: '/legal',
+      page: () => const LegalPage(),
+      binding: BindingsBuilder(() {
+        final type = (Get.arguments as num?)?.toInt() ?? 3;
+        Get.lazyPut(() => LegalController(type));
+      }),
     ),
     GetPage(
       name: '/reminders',

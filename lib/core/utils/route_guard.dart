@@ -32,7 +32,8 @@ class AuthGuard extends GetMiddleware {
       return const RouteSettings(name: '/login');
     }
     final allowed = switch (access) {
-      RouteAccess.user => app.role == AppController.roleUser,
+      // Туршилтын (role 6) данс хэрэглэгчийн хуудсуудыг ашиглана.
+      RouteAccess.user => app.role == AppController.roleUser || app.isTester,
       RouteAccess.shop => app.isShop,
       _ => true,
     };

@@ -2,7 +2,6 @@ import 'package:car_health/core/utils/validators.dart';
 import 'package:car_health/core/constants/roles.dart';
 import 'package:car_health/ui/skeletons/skeleton_blocks.dart';
 import 'package:car_health/core/constants/values.dart';
-import 'package:car_health/core/utils/launch.dart';
 import 'package:car_health/core/controllers/authentication/register_ctrl.dart';
 import 'package:car_health/core/models/auth/app_role_model.dart';
 import 'package:car_health/ui/views/component/auth_field.dart';
@@ -159,8 +158,8 @@ class RegisterPage extends GetView<RegisterController> {
                   spacing: 16.w,
                   runSpacing: 6.h,
                   children: [
-                    _legalLink('Үйлчилгээний нөхцөл', termsUrl),
-                    _legalLink('Нууцлалын бодлого', privacyUrl),
+                    _legalLink('Үйлчилгээний нөхцөл', 2),
+                    _legalLink('Нууцлалын бодлого', 3),
                   ],
                 ),
               ),
@@ -209,9 +208,9 @@ class RegisterPage extends GetView<RegisterController> {
     ),
   );
 
-  /// Хууль эрх зүйн хуудсыг хөтчөөр нээнэ.
-  Widget _legalLink(String text, String url) => GestureDetector(
-    onTap: () => openExternal(Uri.parse(url)),
+  /// Хууль эрх зүйн дотоод хуудсыг нээнэ (API-аар contents-оос авна).
+  Widget _legalLink(String text, int type) => GestureDetector(
+    onTap: () => Get.toNamed('/legal', arguments: type),
     behavior: HitTestBehavior.opaque,
     child: Padding(
       padding: EdgeInsets.symmetric(vertical: 4.h),
